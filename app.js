@@ -176,6 +176,24 @@ function saveInvite(data){
  return savePrivate(letterKey,[{...rest,host:host.name,guests:guests.map(c=>c.name)},...privateList(letterKey)])
 }
 function hasLetters(id){return privateList(letterKey).some(r=>r.id===id)}
+function invitationMarkup(subject,message,when,place,url,label){
+ const safe=escapeHTML;
+ return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee3;padding:32px 12px"><tr><td align="center">
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;background:#fffdf7;border:1px solid #e2d4bf"><tr><td align="center" style="padding:36px 20px;color:#463a31;font:18px/1.6 Georgia,serif">
+ <div style="color:#914331;font:600 17px Georgia;letter-spacing:3px">QxZ &nbsp; ♥</div>
+ <h1 style="font:italic 32px Georgia;color:#823e2e;margin:22px 0">${safe(subject)}</h1>
+ <p>${safe(message)}</p>
+ <p style="color:#37563f;font:16px/1.6 Arial,sans-serif"><strong>${safe(when)}</strong><br>${safe(place)}</p>
+ <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto"><tr><td bgcolor="#8c3e2e" style="border-radius:28px;padding:14px 24px"><a href="${safe(url)}" style="font:bold 16px Arial,sans-serif;color:#fffaf1;text-decoration:none">${safe(label)}</a></td></tr></table>
+ </td></tr></table></td></tr></table>`
+}
+function invitationFile(to,subject,plain,html){
+ const encode=s=>btoa(Array.from(new TextEncoder().encode(s),n=>String.fromCharCode(n)).join(''));
+ const boundary='qxz_letter_alt';
+ const parts=['X-Unsent: 1',...(/^[^\s<>;,]+@[^\s<>;,]+$/.test(to)?['To: '+to]:[]),'Subject: =?UTF-8?B?'+encode(subject)+'?=','MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"',''];
+ for(const [type,body] of [['plain',plain],['html',html]])parts.push('--'+boundary,'Content-Type: text/'+type+'; charset=UTF-8','Content-Transfer-Encoding: base64','',...encode(body).match(/.{1,76}/g));
+ return [...parts,'--'+boundary+'--',''].join('\r\n')
+}
 function showLetters(id,current){
  const box=$('#letterList');box.replaceChildren();
  for(const r of privateList(letterKey).filter(r=>r.id===id)){
@@ -191,7 +209,16 @@ function showLetters(id,current){
    const subject=r.zh?(i?'晚餐邀请':'晚餐安排'):(i?'Dinner invitation':'Your dinner plans');
    const message=r.zh?(i?name+'，'+r.host+' 邀请你共进晚餐。':'你为以下来宾准备了晚餐邀请：'+data[1]):(i?'Dear '+name+', '+r.host+' invites you to dinner.':'Your invitation for '+data[1]+' is ready.');
    const draft=el('a','Open email draft','primary');
-   draft.href='mailto:'+encodeURIComponent(people[i]?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message+'\r\n'+r.time.replace('T',' ')+' · '+r.place+'\r\n\r\n'+url);
+   draft.href='mailto:'+encodeURIComponent(people[i]?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject);
+   const label=r.zh?(i?'打开邀请函':'查看晚餐安排'):(i?'Open your invitation':'View dinner plans');
+   const when=new Intl.DateTimeFormat(r.zh?'zh-CN':'en-US',{dateStyle:'long',timeStyle:'short'}).format(new Date(r.time));
+   const plain=[message,when,r.place,'',label,url].join('\r\n');
+   const markup=invitationMarkup(subject,message,when,r.place,url,label);
+   draft.href+='&body='+encodeURIComponent(plain);
+   line.append(action('Download email (.eml)',()=>{
+    const file=new Blob([invitationFile(people[i]?.email||'',subject,plain,markup)],{type:'message/rfc822'});
+    const a=el('a');a.href=URL.createObjectURL(file);a.download='QxZ-'+(i?'invitation-'+i:'organizer')+'.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   }));
    line.append(draft,action('Copy link',async()=>{try{await navigator.clipboard.writeText(url);$('#letterNotice').textContent='Link copied'}catch{prompt('Copy link',url)}}))
   });
   card.append(action('Delete local copy',()=>{
