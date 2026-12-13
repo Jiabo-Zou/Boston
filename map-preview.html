@@ -342,7 +342,7 @@ function slideshow(on){
  playing=on;const token=++epoch;
  clearInterval(rotation);
  if(!on){$('#scenes').querySelectorAll('img').forEach(img=>img.remove());$('#credits').replaceChildren();return}
- nextScene(token);rotation=setInterval(()=>nextScene(token),30000);
+ nextScene(token);rotation=setInterval(()=>nextScene(token),15000);
 }
 let arrivalTimer,fadeTimer;
 function stopArrival(){
