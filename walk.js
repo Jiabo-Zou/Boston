@@ -1,5 +1,11 @@
 (()=>{
 const skip=$('#skip'),cue=$('#cue'),tools=document.createElement('div'),actions=document.createElement('div');
+actions.append($('#replay'));
+const measure=()=>document.body.style.setProperty('--bar',$('header').offsetHeight+'px');
+measure();new ResizeObserver(measure).observe($('header'));
+document.querySelectorAll('.logo').forEach(link=>link.onclick=e=>{
+ e.preventDefault();$('.nav[data-section="Restaurant"]').click();$('#reset').click();scrollTo({top:0,behavior:'instant'});
+});
 tools.id='tools';actions.id='actions';$('#explore').prepend(tools);tools.after(actions);
 tools.innerHTML='<select id="cuisine" aria-label="Cuisine"></select><select id="area" aria-label="Area"><option value="">Area</option></select><button id="clear">Reset</button>';
 const slots=['.search','#budget-filter','#diet-filter','#sort-places','#add-restaurant','#open-cart','#surprise'].map(s=>{const el=$(s),slot=document.createComment(s);el.before(slot);return [el,slot]});
@@ -50,7 +56,7 @@ $('#window').scrollTop=0;const names=$('#cards'),extra=Math.max(0,names.offsetHe
 document.body.style.height=(distance()+innerHeight+extra)+'px';
 names.style.transform='translateY('+(-Math.min(extra,Math.max(0,scrollY-distance())))+'px)';
 main.inert=progress<.999;
-const pieces=main.querySelectorAll('header,#tools,#actions,.card,#empty,#order-panel');
+const pieces=main.querySelectorAll('#tools,#actions,.card,#empty,#order-panel');
 pieces.forEach((el,i)=>{
  const f=ease((t-3.74-Math.min(i,9)*.075)/1.34);
  el.style.opacity=f;el.style.transform=fade===1&&f===1?'none':'translate3d('+((fade-1)*innerWidth*.29)+'px,'+((1-f)*10)+'px,0)';
@@ -58,11 +64,11 @@ pieces.forEach((el,i)=>{
 cue.textContent=progress<.01?'Scroll to begin':'Keep scrolling';
 cue.style.opacity=1-ease((t-3)/.4);
 if(!img.naturalWidth)return;
-let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#fdfdfd';g.fillRect(0,0,w,h);
-const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.39:.8)),size=base;
+let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.28:.73)),size=base;
 const u=cl(t/2.15),travel=u<.8?1-u/.9:(1-u)**2/.36;
 const x=w/2+(w/2+base*.19)*travel+(mobile?w*.14:w*.29)*fade;
-const y=mobile?h*(.5-.2*fade):h*.535;
+const y=mobile?h*.52+fade*($('header').offsetHeight+144+h*.10-h*.52):h*.55;
 const step=(w/2+base*.19)*(1-travel)*8/(size*.69),k=t<2.03?Math.floor(step)%4:t<2.28?4:t<2.54?5:t<2.86?6:7;
 const bounce=k<4?-.009*size*Math.sin(Math.PI*step)**2:0;
 const settle=(ease((t-2.44)/.45)-ease((t-2.89)/.28))*.018*size;
