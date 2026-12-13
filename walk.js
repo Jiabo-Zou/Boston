@@ -21,7 +21,7 @@ function mode(){
  if(active){moveIn();area.value='';if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else start()}
  else{
  slots.forEach(([el,slot])=>slot.after(el));
- document.body.style.height='';$('#directory').inert=false;$('#cards').style.transform='';
+ document.body.style.height='';$('#directory').querySelectorAll('[inert]').forEach(el=>el.inert=false);$('#cards').style.transform='';
  document.querySelectorAll('#directory header,#directory .card,#empty,#order-panel').forEach(el=>{el.style.opacity='';el.style.transform=''});
  scrollTo({top:0,behavior:'instant'});
  }
@@ -37,11 +37,11 @@ render=()=>{
  food.value=category;
  queue();
 };
-food.onchange=()=>{category=food.value;renderFilters();render();finish()};
-area.onchange=()=>{render();finish()};
+food.onchange=()=>{category=food.value;renderFilters();render();if(position===1)finish()};
+area.onchange=()=>{render();if(position===1)finish()};
 $('#clear').onclick=()=>$('#reset').click();
 $('#reset').addEventListener('click',()=>{area.value='';render()});
-$('.search').oninput=()=>finish();
+$('.search').oninput=()=>{if(position===1)finish()};
 $('#add-form').addEventListener('submit',()=>{if(!$('#add-dialog').open){area.value='';render();finish()}});
 $('#replay').onclick=()=>start();
 $('#cards').onfocusin=e=>{if(!active)return;if(e.target.matches(':focus-visible'))scrollTo(0,distance()+Math.max(0,e.target.closest('article').offsetTop-$('#window').clientHeight/2))};
@@ -49,14 +49,14 @@ const portrait=new Image();portrait.onload=()=>queue();portrait.src='poodle.jpg'
 const distance=()=>document.querySelector('#track').offsetHeight;
 function finish(){if(!active)return;scrollTo(0,distance());position=1;draw()}
 function start(){scrollTo(0,0);position=0;draw()}
-function draw(){raf=0;if(!active)return;let target=cl(scrollY/distance());position+=(target-position)*.155;if(Math.abs(position-target)<.0004)position=target;else queue();let progress=position,t=progress*5.8;
+function draw(){raf=0;if(!active)return;let target=cl(scrollY/distance());position=target===0?0:position+(target-position)*.155;if(Math.abs(position-target)<.0004)position=target;else queue();let progress=position,t=progress*5.8;
 const main=$('#directory'),fade=ease((t-3.52)/1.92);
 skip.hidden=t>3.2;
 $('#window').scrollTop=0;const names=$('#cards'),extra=Math.max(0,names.offsetHeight-names.parentNode.clientHeight);
 document.body.style.height=(distance()+innerHeight+extra)+'px';
 names.style.transform='translateY('+(-Math.min(extra,Math.max(0,scrollY-distance())))+'px)';
-main.inert=progress<.999;
-const pieces=main.querySelectorAll('#tools,#actions,.card,#empty,#order-panel');
+for(const panel of main.querySelectorAll('#actions,#window,#empty'))panel.inert=progress<.999;
+const pieces=main.querySelectorAll('#actions,.card,#empty,#order-panel');
 pieces.forEach((el,i)=>{
  const f=ease((t-3.74-Math.min(i,9)*.075)/1.34);
  el.style.opacity=f;el.style.transform=fade===1&&f===1?'none':'translate3d('+((fade-1)*innerWidth*.29)+'px,'+((1-f)*10)+'px,0)';
@@ -64,12 +64,12 @@ pieces.forEach((el,i)=>{
 cue.textContent=progress<.01?'Scroll to begin':'Keep scrolling';
 cue.style.opacity=1-ease((t-3)/.4);
 if(!img.naturalWidth)return;
-let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(progress===0)return;
 const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.28:.73)),size=base;
 const u=cl(t/2.15),travel=u<.8?1-u/.9:(1-u)**2/.36;
-const x=w/2+(w/2+base*.19)*travel+(mobile?w*.14:w*.29)*fade;
+const x=w/2+(w/2+base*.51)*travel+(mobile?w*.14:w*.29)*fade;
 const y=mobile?h*.52+fade*($('header').offsetHeight+144+h*.10-h*.52):h*.55;
-const step=(w/2+base*.19)*(1-travel)*8/(size*.69),k=t<2.03?Math.floor(step)%4:t<2.28?4:t<2.54?5:t<2.86?6:7;
+const step=(w/2+base*.51)*(1-travel)*8/(size*.69),k=t<2.03?Math.floor(step)%4:t<2.28?4:t<2.54?5:t<2.86?6:7;
 const bounce=k<4?-.009*size*Math.sin(Math.PI*step)**2:0;
 const settle=(ease((t-2.44)/.45)-ease((t-2.89)/.28))*.018*size;
 function paint(frame,alpha){
