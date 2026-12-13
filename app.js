@@ -1,3 +1,4 @@
+let selectedPhoto='';
 const storePhotos=["https://s3-media0.fl.yelpcdn.com/bphoto/WA986XLM8YrRpeQuRjn4KQ/l.jpg","https://images.squarespace-cdn.com/content/v1/65046e322780fe6b9a951741/692f47c4-d2e7-40f9-a14e-040deedc3615/Yakitori_Exterior-1.jpg","https://www.thefoodlens.com/uploads/2019/03/YUME-GA-ARUKARA_THE-FOOD-LENS_BRIAN-SAMUELS-PHOTOGRAPHY_MARCH-2019-0450-copy-2048x842.jpg","https://res.cloudinary.com/the-infatuation/image/upload/c_scale%2Cw_1200%2Cq_auto%2Cf_auto/images/somenya.boston_1694022063_3186010446666391748_50683502784_vsgmsh","https://images.squarespace-cdn.com/content/v1/65f3450767eac353fd26fca1/bcd91b42-4c35-467a-9404-95661239659b/Miraku%2BBoston%2BFront.jpg","https://pub-ba1a74be17d7442a9f2541946eb9510e.r2.dev/shops/cf1c3475-7240-457b-8283-30d4d05f6d84/0.jpg","https://pub-ba1a74be17d7442a9f2541946eb9510e.r2.dev/shops/43296343-f42a-4566-bb3a-d9bc04e21912/4.jpg","https://www.hiddenboston.com/images/CafePolonia.jpg","https://media-cdn.tripadvisor.com/media/photo-s/29/1f/8a/2f/the-facade-of-bar-vlaha.jpg","https://bomag.o0bc.com/wp-content/uploads/sites/2/2025/12/moona-central-rachel-leah-blumenthal-18-900px.jpg"];
 function photoURL(value){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}}
 function storeImage(p,detail=false){
@@ -158,7 +159,7 @@ function openEditor(p){
  $('#new-name').value=p?.name||'';
  $('#new-cuisine').value=p?.cuisine||(options.includes(category)?category:options[0]);
  $('#new-description').value=p?.desc||'';
- $('#photo-url').value=p?.photo||'';
+ selectedPhoto=photoURL(p?.photo);
  $('#new-dishes').value=p?.dishes==='No dishes added yet.'?'':p?.dishes||'';
  resetBranch(p);addDialog.showModal();$('#new-name').focus();
 }
@@ -206,7 +207,7 @@ $('#add-form').addEventListener('submit',event=>{
  if(!name){$('#form-error').textContent='Please enter a store name.';$('#new-name').focus();return;}
  const type=editingPlace?.type||section;
  if(!categoriesFor(type).includes(cuisine))return;
- const photo=photoURL($("#photo-url").value);if($("#photo-url").value.trim()&&!photo){$("#form-error").textContent="Use an HTTPS image link.";return;}
+ const photo=selectedPhoto;
  const branch=readBranch();
  if($('#branchMenu').value.trim()&&!branch.menu){$('#form-error').textContent='Use an HTTPS menu link.';$('#branchExtras').open=true;return}
  const entry={branch,area:branch.area,cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
@@ -322,12 +323,7 @@ function previewBranch(msg){
  $('#branchPreview').hidden=false;
  $('#branchLinks').innerHTML=branchCard(b,$('#new-name').value,Travel.city.name);
  if(msg!==undefined)$('#branchStatus').textContent=msg;
- if(!$('#photo-url').value){
-  const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Search photos';
-  a.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent($('#new-name').value+' '+b.address+' '+Travel.city.name);
-  $('#branchLinks').append(document.createElement('br'),a)
- }
- const pic=$('#branchImg'),url=photoURL($('#photo-url').value);
+ const pic=$('#branchImg'),url=selectedPhoto;
  pic.hidden=true;pic.referrerPolicy='no-referrer';
  pic.onload=()=>pic.hidden=false;pic.onerror=()=>{pic.hidden=true;$('#branchStatus').textContent+=' Image unavailable.'};
  if(url){if(pic.src===url&&pic.naturalWidth)pic.hidden=false;else pic.src=url}
@@ -353,6 +349,7 @@ function fillField(id,value){
  el.value=value;autoValues[id]=value;
 }
 function invalidateBranch(){
+ if(autoValues['#branchAddr'])selectedPhoto='';
  lookupBusy(false);
  branchSeq++;
  for(const [key,value] of Object.entries(autoValues))if($(key).value===value)$(key).value='';
@@ -389,14 +386,14 @@ async function chooseBranch(p,address){
  const hint=match?.cuisine||categoriesFor(section).find(c=>info.cuisine?.toLowerCase().split(';').includes(c.toLowerCase()))||
  (section==='Dessert'?brand?.[4]||({bakery:'Bakery',ice_cream:'Ice cream',cafe:'Café',pastry:'Bakery',coffee:'Café'})[p.osm_value]:null);
  if(!editingPlace&&category==='All'&&$('#new-cuisine').value===categoriesFor(section)[0])$('#new-cuisine').value=hint||'Other';
- fillField('#photo-url',photo);
+ selectedPhoto=photo;
  fillField('#new-description',match?.desc||'');
  fillField('#new-dishes',dishes.slice(0,200).replace(/ · [^·]*$/,s=>dishes.length>200?'':s));
  fillField('#branchMenu',menu);
  if(match?.range)fillField('#branchPrice',/^[0-9]/.test(match.range)?'$'+match.range:match.range);
  previewBranch(warning+[photo?'Photo found.':'No photo found.',dishes?'Review the dishes below.':menu?'Open Menu for current items.':'No published dishes found. Add dishes manually or save the store only.'].join(' '))
 }
-for(const id of ['#branchPrice','#branchMenu','#photo-url'])$(id).addEventListener('change',()=>previewBranch());
+for(const id of ['#branchPrice','#branchMenu'])$(id).addEventListener('change',()=>previewBranch());
 $('#add-dialog').addEventListener('close',()=>branchSeq++);
 
 let searchTimer,lookup;
