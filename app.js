@@ -104,7 +104,10 @@ $('#detail-content').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#order-panel').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editOrder(b.dataset.edit);});
 $('#close').addEventListener('click',()=>dialog.close());
 $('#open-cart').addEventListener('click',openCart);$('#close-cart').addEventListener('click',()=>$('#cart-dialog').close());
-$('#cart-items').addEventListener('click',e=>{const b=e.target.closest('[data-qty],[data-remove]');if(!b)return;const next=cart.map(i=>({...i})),idx=Number(b.dataset.qty??b.dataset.remove);if(!next[idx])return;if(b.dataset.remove!==undefined)next.splice(idx,1);else{next[idx].qty+=Number(b.dataset.delta);if(next[idx].qty<1)next.splice(idx,1);else next[idx].qty=Math.min(99,next[idx].qty);}if(persist({cart:next})){cart=next;renderCart();render();}});
+$('#cart-items').addEventListener('click',e=>{const b=e.target.closest('[data-qty],[data-remove]');if(!b)return;const next=cart.map(i=>({...i})),idx=Number(b.dataset.qty??b.dataset.remove);if(!next[idx])return;
+ const item=next[idx],removing=b.dataset.remove!==undefined||(item.qty===1&&b.dataset.delta==='-1');
+ if(removing&&!confirm('Remove “'+(item.storeOnly?item.restaurant:item.dish)+'” from your cart?'))return;
+ if(b.dataset.remove!==undefined)next.splice(idx,1);else{next[idx].qty+=Number(b.dataset.delta);if(next[idx].qty<1)next.splice(idx,1);else next[idx].qty=Math.min(99,next[idx].qty);}if(persist({cart:next})){cart=next;renderCart();render();}});
 for(const [selector,key] of [['#order-name','orderName'],['#order-notes','orderNotes']])$(selector).addEventListener('input',()=>{const value=$(selector).value;if(key==='orderName')orderName=value;else orderNotes=value;persist();});
 $('#save-order').addEventListener('click',saveOrder);
 $('#cancel-edit').addEventListener('click',()=>{if(cart.length&&!confirm('Discard your unsaved edits? The saved order will remain unchanged.'))return;if(!persist({cart:[],editingId:null,orderName:'',orderNotes:''}))return;cart=[];editingId=null;orderName='';orderNotes='';$('#cart-dialog').close();render();});
