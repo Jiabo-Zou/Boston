@@ -2,15 +2,30 @@
 const skip=$('#skip'),cue=$('#cue'),tools=document.createElement('div'),actions=document.createElement('div');
 tools.id='tools';actions.id='actions';$('#explore').prepend(tools);tools.after(actions);
 tools.innerHTML='<select id="cuisine" aria-label="Cuisine"></select><select id="area" aria-label="Area"><option value="">Area</option></select><button id="clear">Reset</button>';
-tools.prepend($('.search'));$('#search').placeholder='Search stores';
+const slots=['.search','#budget-filter','#diet-filter','#sort-places','#add-restaurant','#open-cart','#surprise'].map(s=>{const el=$(s),slot=document.createComment(s);el.before(slot);return [el,slot]});
+function moveIn(){tools.prepend($('.search'));$('#search').placeholder='Search stores';
 for(const id of ['#budget-filter','#diet-filter','#sort-places'])tools.insertBefore($(id),$('#clear'));
 for(const id of ['#add-restaurant','#open-cart','#surprise'])actions.append($(id));
+}
+let active=false;
+function mode(){
+ if(active===(section==='Favorites'))return;
+ active=!active;
+ $('#dogStyle').media=active?'all':'not all';
+ if(active){moveIn();area.value='';if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else start()}
+ else{
+ slots.forEach(([el,slot])=>slot.after(el));
+ document.body.style.height='';$('#directory').inert=false;$('#cards').style.transform='';
+ document.querySelectorAll('#directory header,#directory .card,#empty,#order-panel').forEach(el=>{el.style.opacity='';el.style.transform=''});
+ scrollTo({top:0,behavior:'instant'});
+ }
+}
 const area=$('#area'),food=$('#cuisine');
 for(const name of [...new Set(places.map(p=>p.area).filter(Boolean))].sort())area.add(new Option(name,name));
 const base=filtered,previous=render;
-filtered=()=>base().filter(p=>!area.value||p.area===area.value);
+filtered=()=>base().filter(p=>!active||!area.value||p.area===area.value);
 render=()=>{
- previous();
+ mode();previous();if(!active)return;
  tools.hidden=section==='Order';$('#window').hidden=tools.hidden;$('#surprise').hidden=tools.hidden||!filtered().length;
  food.replaceChildren(...[...document.querySelectorAll('[data-category]')].map(b=>new Option(b.dataset.category==='All'?'Cuisine':b.dataset.category,b.dataset.category)));
  food.value=category;
@@ -19,17 +34,16 @@ render=()=>{
 food.onchange=()=>{category=food.value;renderFilters();render();finish()};
 area.onchange=()=>{render();finish()};
 $('#clear').onclick=()=>$('#reset').click();
-$('#reset').addEventListener('click',()=>{area.value='';render();finish()});
+$('#reset').addEventListener('click',()=>{area.value='';render()});
 $('.search').oninput=()=>finish();
-document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{area.value='';$('#budget-filter').value=$('#diet-filter').value='all';render();finish()}));
 $('#add-form').addEventListener('submit',()=>{if(!$('#add-dialog').open){area.value='';render();finish()}});
 $('#replay').onclick=()=>start();
-$('#cards').onfocusin=e=>{if(e.target.matches(':focus-visible'))scrollTo(0,distance()+Math.max(0,e.target.closest('article').offsetTop-$('#window').clientHeight/2))};
-const c=document.querySelector('canvas'),g=c.getContext('2d'),img=new Image(),cl=x=>Math.max(0,Math.min(1,x)),ease=x=>cl(x)**2*(3-2*cl(x));const walk=new Image();walk.onload=()=>queue();walk.src="walk.jpg";let raf=0,position=0;
+$('#cards').onfocusin=e=>{if(!active)return;if(e.target.matches(':focus-visible'))scrollTo(0,distance()+Math.max(0,e.target.closest('article').offsetTop-$('#window').clientHeight/2))};
+const portrait=new Image();portrait.onload=()=>queue();portrait.src='poodle.jpg';const c=$('#dogCanvas'),g=c.getContext('2d'),img=new Image(),cl=x=>Math.max(0,Math.min(1,x)),ease=x=>cl(x)**2*(3-2*cl(x));const walk=new Image();walk.onload=()=>queue();walk.src="walk.jpg";let raf=0,position=0;
 const distance=()=>document.querySelector('#track').offsetHeight;
-function finish(){scrollTo(0,distance());position=1;draw()}
+function finish(){if(!active)return;scrollTo(0,distance());position=1;draw()}
 function start(){scrollTo(0,0);position=0;draw()}
-function draw(){raf=0;let target=cl(scrollY/distance());position+=(target-position)*.155;if(Math.abs(position-target)<.0004)position=target;else queue();let progress=position,t=progress*5.8;
+function draw(){raf=0;if(!active)return;let target=cl(scrollY/distance());position+=(target-position)*.155;if(Math.abs(position-target)<.0004)position=target;else queue();let progress=position,t=progress*5.8;
 const main=$('#directory'),fade=ease((t-3.52)/1.92);
 skip.hidden=t>3.2;
 $('#window').scrollTop=0;const names=$('#cards'),extra=Math.max(0,names.offsetHeight-names.parentNode.clientHeight);
@@ -44,7 +58,7 @@ pieces.forEach((el,i)=>{
 cue.textContent=progress<.01?'Scroll to begin':'Keep scrolling';
 cue.style.opacity=1-ease((t-3)/.4);
 if(!img.naturalWidth)return;
-let w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#fdfdfd';g.fillRect(0,0,w,h);
+let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#fdfdfd';g.fillRect(0,0,w,h);
 const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.39:.8)),size=base;
 const u=cl(t/2.15),travel=u<.8?1-u/.9:(1-u)**2/.36;
 const x=w/2+(w/2+base*.19)*travel+(mobile?w*.14:w*.29)*fade;
@@ -69,7 +83,7 @@ if(t<2.03&&walk.naturalWidth){
  paint(k,1);
  for(const [edge,next] of [[2.28,5],[2.54,6],[2.86,7]])if(t<edge&&t>edge-.12)paint(next,ease((t-edge+.12)/.12));
 }
-g.globalAlpha=1;
+if(t>=2.86&&portrait.naturalWidth){g.globalAlpha=ease((t-2.86)/.32);g.drawImage(portrait,x-size/2,y-size/2,size,size)}g.globalAlpha=1;
 }
 function queue(){if(!raf)raf=requestAnimationFrame(draw)}
 addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);
