@@ -9,8 +9,14 @@ document.querySelectorAll('.logo').forEach(link=>link.onclick=e=>{
 tools.id='tools';actions.id='actions';$('#explore').prepend(tools);tools.after(actions);
 tools.innerHTML='<select id="cuisine" aria-label="Cuisine"></select><select id="area" aria-label="Area"><option value="">Area</option></select><button id="clear">Reset</button>';
 const slots=['.search','#budget-filter','#diet-filter','#sort-places','#add-restaurant','#open-cart','#surprise'].map(s=>{const el=$(s),slot=document.createComment(s);el.before(slot);return [el,slot]});
-function moveIn(){tools.prepend($('.search'));$('#search').placeholder='Search stores';
-for(const id of ['#budget-filter','#diet-filter','#sort-places'])tools.insertBefore($(id),$('#clear'));
+const fields=[['.search','Search'],['#cuisine','Cuisine'],['#area','Area'],['#budget-filter','Budget'],['#diet-filter','Dietary preference'],['#sort-places','Sort']].map(([selector,title])=>{
+ const box=document.createElement('div'),label=document.createElement('label');
+ label.htmlFor=selector==='.search'?'search':selector.slice(1);
+ label.textContent=title;box.append(label);tools.insertBefore(box,$('#clear'));
+ return [box,$(selector)];
+});
+function moveIn(){for(const [box,control] of fields)box.append(control);$('#search').placeholder='Search stores';
+
 for(const id of ['#add-restaurant','#open-cart','#surprise'])actions.append($(id));
 }
 let active=false;
@@ -68,7 +74,7 @@ let w=innerWidth,h=innerHeight,d=Math.min(3,devicePixelRatio);if(c.width!==Math.
 const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.28:.73)),size=base;
 const u=cl(t/2.15),travel=u<.8?1-u/.9:(1-u)**2/.36;
 const x=w/2+(w/2+base*.51)*travel+(mobile?w*.14:w*.29)*fade;
-const y=mobile?h*.52+fade*($('header').offsetHeight+144+h*.10-h*.52):h*.55;
+const y=mobile?h*.52+fade*($('header').offsetHeight+168+h*.10-h*.52):Math.max(h*.55,tools.getBoundingClientRect().bottom+size*.44);
 const step=(w/2+base*.51)*(1-travel)*8/(size*.69),k=t<2.03?Math.floor(step)%4:t<2.28?4:t<2.54?5:t<2.86?6:7;
 const bounce=k<4?-.009*size*Math.sin(Math.PI*step)**2:0;
 const settle=(ease((t-2.44)/.45)-ease((t-2.89)/.28))*.018*size;
