@@ -38,7 +38,7 @@ function render(){
  $('#section-title').textContent=section;$('#order-count').textContent=orders.length;$('#cart-count').textContent=cart.reduce((n,i)=>n+i.qty,0);
  $('#add-restaurant').hidden=section!=='Restaurant';$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
  $('#result-count').textContent=list.length+' places to explore';$('#empty').hidden=isOrder||list.length>0;
- $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}"><span class="food" aria-hidden="true">${p.emoji}</span></div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${p.mood}</span><span class="view">View menu</span></div></div></button></article>`).join('');
+ $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}"><span class="food" aria-hidden="true">${p.emoji}</span></div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${p.mood}</span><span class="view">View menu</span></div></div></button>${section==="Restaurant"?managePlace(p):""}</article>`).join('');
  $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.reduce((n,i)=>n+i.qty,0)} dishes · Saved on this device</p><ul>${o.items.map(i=>`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button><p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Choose dishes from a restaurant menu, open your cart, and save your first order.</p></div>';
 }
 function navigate(next){section=next;category='All';$('#search').value='';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.section===section));renderFilters();render();}
@@ -82,22 +82,50 @@ $('#save-order').addEventListener('click',saveOrder);
 $('#cancel-edit').addEventListener('click',()=>{if(cart.length&&!confirm('Discard your unsaved edits? The saved order will remain unchanged.'))return;if(!persist({cart:[],editingId:null,orderName:'',orderNotes:''}))return;cart=[];editingId=null;orderName='';orderNotes='';$('#cart-dialog').close();render();});
 $('#surprise').addEventListener('click',()=>{const list=filtered();showDetails((list.length?list:places)[Math.floor(Math.random()*(list.length||places.length))].id);});
 $('#reset').addEventListener('click',()=>{$('#budget-filter').value='all';$('#diet-filter').value='all';$('#sort-places').value='default';category='All';$('#search').value='';renderFilters();render();});
-const addDialog=$('#add-dialog');
-$('#add-restaurant').addEventListener('click',()=>{
+let editingPlace=null;
+function managePlace(p){
+ return p.custom?`<div class="manage-place"><button class="filter" data-change="${p.id}">Edit restaurant</button><button class="filter" data-erase="${p.id}">Delete</button></div>`:'';
+}
+function openEditor(p){
+ editingPlace=p;
  $('#add-form').reset();$('#form-error').textContent='';
- $('#new-cuisine').value=cuisines.includes(category)?category:'Chinese';
+ $('#add-title').textContent=p?'Edit restaurant':'Add restaurant';
+ $('#add-form [type=submit]').textContent=p?'Save changes':'Add restaurant';
+ $('#new-name').value=p?.name||'';
+ $('#new-cuisine').value=p?.cuisine||(cuisines.includes(category)?category:'Chinese');
+ $('#new-description').value=p?.desc||'';
+ $('#new-dishes').value=p?.dishes==='No dishes added yet.'?'':p?.dishes||'';
  addDialog.showModal();$('#new-name').focus();
-});
+}
+function manageClick(e){
+ const button=e.target.closest('[data-change],[data-erase]');
+ if(!button)return;
+ const p=custom.find(x=>x.id===Number(button.dataset.change||button.dataset.erase));
+ if(!p)return;
+ if(button.dataset.change){if(dialog.open)dialog.close();openEditor(p);return;}
+ if(!confirm('Delete “'+p.name+'” from this browser? Saved orders and cart items will remain.'))return;
+ const next=custom.filter(x=>x!==p);
+ try{localStorage.setItem('bq-restaurants',JSON.stringify(next));}
+ catch{alert('Deletion failed. Check browser storage and try again.');return;}
+ custom=next;places.splice(places.indexOf(p),1);
+ if(dialog.open)dialog.close();
+ document.dispatchEvent(new CustomEvent('restaurant-removed',{detail:p.id}));
+ renderFilters();render();$('#notice').textContent=p.name+' deleted.';
+}
+$('#cards').addEventListener('click',manageClick);
+$('#detail-content').addEventListener('click',manageClick);
+const addDialog=$('#add-dialog');
+$('#add-restaurant').addEventListener('click',()=>openEditor(null));
 $('#cancel-add').addEventListener('click',()=>addDialog.close());
 $('#add-form').addEventListener('submit',event=>{
  event.preventDefault();
  const name=$('#new-name').value.trim(),cuisine=$('#new-cuisine').value;
  if(!name){$('#form-error').textContent='Please enter a restaurant name.';$('#new-name').focus();return;}
  if(!cuisines.includes(cuisine))return;
- const entry={id:Math.max(Date.now(),...places.map(p=>p.id+1)),name,type:'Restaurant',cuisine,desc:$('#new-description').value.trim()||'Your new restaurant discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
- try{localStorage.setItem('bq-restaurants',JSON.stringify([...custom,entry]));}
+ const entry={id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type:'Restaurant',cuisine,desc:$('#new-description').value.trim()||'Your new restaurant discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
+ try{localStorage.setItem('bq-restaurants',JSON.stringify(editingPlace?custom.map(p=>p===editingPlace?entry:p):[...custom,entry]));}
  catch{$('#form-error').textContent='Unable to save. Your browser storage may be full or disabled. Enable storage or free up space and try again.';return;}
- custom.push(entry);places.push(entry);$('#budget-filter').value='all';$('#diet-filter').value='all';category=cuisine;$('#search').value='';renderFilters();render();addDialog.close();$('#notice').textContent=name+' added to '+cuisine+'. Saved on this device.';
+ if(editingPlace)Object.assign(editingPlace,entry);else{custom.push(entry);places.push(entry);}$('#budget-filter').value='all';$('#diet-filter').value='all';category=cuisine;$('#search').value='';renderFilters();render();addDialog.close();$('#notice').textContent=name+(editingPlace?' updated in ':' added to ')+cuisine+'. Saved on this device.';
 });
 
 
@@ -127,7 +155,7 @@ function summary(items){const known=items.filter(i=>Number.isInteger(i.unitCents
 function renderCart(){baseRenderCart();$('#checkout-summary').textContent=summary(cart)+'. No payment, tax, or delivery charges are collected.';}
 function showDetails(id){const p=places.find(p=>p.id===id);if(!p)return;
  const menu=menuFor(p),groups=[...new Set(menu.map((_,i)=>menuInfo(p,i).group))];
- $('#detail-content').innerHTML=`<div class="detail-food" aria-hidden="true">${p.emoji}</div><p class="eyebrow">${p.cuisine} · ${p.type}</p><h2 id="menu-title">${escapeHTML(p.name)}</h2><p>${escapeHTML(p.desc)}</p><p class="sample-note">${p.address?`<strong>${p.area} · Est. ${p.range} per person</strong><br>${p.address}<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+" "+p.address)}">Map</a> · <a style="text-decoration:underline" target="_blank" rel="noopener" href="${p.url}">${p.source}</a>${p.id===110?`<br>Inman Square · 243 Hampshire St, Cambridge, MA<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Moona+243+Hampshire+St+Cambridge+MA">Map</a> · <a style="text-decoration:underline" href="https://www.opentable.com/r/moona-cambridge-inman-square" target="_blank" rel="noopener">Inman Square menu</a>`:""}<br>Selected dishes only. Listed prices may change or differ from dine-in.`:p.custom?'Your menu. Prices have not been provided.':'Sample menu and prices. Vegetarian labels describe this fictional menu only.'}</p><label class="order-label">Search this menu<input id="menu-search" type="search" placeholder="Find a dish"></label><div id="menu-groups">${groups.map(g=>`<section class="menu-group"><h3>${g}</h3>${menu.map((dish,i)=>({dish,i,info:menuInfo(p,i)})).filter(x=>x.info.group===g).map(x=>`<div class="menu-row" data-menu-name="${escapeHTML(x.dish.toLowerCase())}"><div><strong>${escapeHTML(x.dish)}</strong><small>${Number.isInteger(x.info.cents)?money(x.info.cents):'Price not provided'}${x.info.vegetarian?' · Vegetarian':''}</small></div><button class="filter" data-add="${id}" data-dish="${x.i}">Choose dish</button></div>`).join('')}</section>`).join('')}</div><p id="menu-empty" hidden>No dishes match your search.</p>${!menu.length?'<p>No menu dishes yet.</p>':''}<p id="menu-message" role="status"></p><button class="primary" id="menu-cart">View cart</button>`;
+ $('#detail-content').innerHTML=`<div class="detail-food" aria-hidden="true">${p.emoji}</div><p class="eyebrow">${p.cuisine} · ${p.type}</p><h2 id="menu-title">${escapeHTML(p.name)}</h2><p>${escapeHTML(p.desc)}</p>${managePlace(p)}<p class="sample-note">${p.address?`<strong>${p.area} · Est. ${p.range} per person</strong><br>${p.address}<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+" "+p.address)}">Map</a> · <a style="text-decoration:underline" target="_blank" rel="noopener" href="${p.url}">${p.source}</a>${p.id===110?`<br>Inman Square · 243 Hampshire St, Cambridge, MA<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Moona+243+Hampshire+St+Cambridge+MA">Map</a> · <a style="text-decoration:underline" href="https://www.opentable.com/r/moona-cambridge-inman-square" target="_blank" rel="noopener">Inman Square menu</a>`:""}<br>Selected dishes only. Listed prices may change or differ from dine-in.`:p.custom?'Your menu. Prices have not been provided.':'Sample menu and prices. Vegetarian labels describe this fictional menu only.'}</p><label class="order-label">Search this menu<input id="menu-search" type="search" placeholder="Find a dish"></label><div id="menu-groups">${groups.map(g=>`<section class="menu-group"><h3>${g}</h3>${menu.map((dish,i)=>({dish,i,info:menuInfo(p,i)})).filter(x=>x.info.group===g).map(x=>`<div class="menu-row" data-menu-name="${escapeHTML(x.dish.toLowerCase())}"><div><strong>${escapeHTML(x.dish)}</strong><small>${Number.isInteger(x.info.cents)?money(x.info.cents):'Price not provided'}${x.info.vegetarian?' · Vegetarian':''}</small></div><button class="filter" data-add="${id}" data-dish="${x.i}">Choose dish</button></div>`).join('')}</section>`).join('')}</div><p id="menu-empty" hidden>No dishes match your search.</p>${!menu.length?'<p>No menu dishes yet.</p>':''}<p id="menu-message" role="status"></p><button class="primary" id="menu-cart">View cart</button>`;
  dialog.setAttribute('aria-labelledby','menu-title');dialog.showModal();
  $('#menu-search').addEventListener('input',()=>{const q=$('#menu-search').value.toLowerCase().trim();let count=0;document.querySelectorAll('[data-menu-name]').forEach(row=>{row.hidden=!row.dataset.menuName.includes(q);if(!row.hidden)count++;});document.querySelectorAll('.menu-group').forEach(group=>{group.hidden=![...group.querySelectorAll('.menu-row')].some(row=>!row.hidden);});$('#menu-empty').hidden=count>0;});
 }
