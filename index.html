@@ -95,9 +95,9 @@ body>header .logo img{max-height:48px;width:60px!important}
  });
 })();
 </script></section>
-<section id="explore"><div class="section-heading"><div><p class="eyebrow">PICK YOUR MOOD</p><h2 id="section-title">Restaurant</h2></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search places or dishes" aria-label="Search places or dishes"></label></div><button id="add-restaurant" class="primary" type="button">+ Add restaurant</button> <button id="mine" class="filter">My restaurants</button><button id="open-cart" class="filter">Cart <span id="cart-count">0</span></button><p id="notice" role="status"></p><div id="filters" aria-label="Cuisine filters"></div><div id="discovery-controls"><label>Budget<select id="budget-filter"><option value="all">Any price</option><option value="700">Dishes up to $7</option><option value="1000">Dishes up to $10</option><option value="1500">Dishes up to $15</option></select></label><label>Dietary preference<select id="diet-filter"><option value="all">All menus</option><option value="vegetarian">Vegetarian options</option></select></label><label>Sort<select id="sort-places"><option value="default">Featured</option><option value="name">Name A–Z</option><option value="price">Lowest starting price</option></select></label><small>Budget filters use listed dish prices. Per-person ranges are estimates. Unpriced menus appear under Any price.</small></div><div class="results-line"><p id="result-count" aria-live="polite"></p><span>Boston picks, examples & your additions</span></div><div id="order-panel" hidden></div><div id="window"><div id="cards" class="cards"></div></div><div id="empty" hidden><h3>No places found</h3><p>Try another search or category. Open a store to browse its menu and add dishes to your cart.</p><button id="reset">Reset filters</button></div></section>
+<section id="explore"><div id="cityBar"><button type="button" id="cityButton" class="filter"></button><select aria-label="Show stores in" id="scopeCity"><option value="city"></option><option value="all">All cities</option></select></div><div class="section-heading"><div><p class="eyebrow">PICK YOUR MOOD</p><h2 id="section-title">Restaurant</h2></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search places or dishes" aria-label="Search places or dishes"></label></div><button id="add-restaurant" class="primary" type="button">+ Add restaurant</button> <button id="mine" class="filter">My restaurants</button><button id="open-cart" class="filter">Cart <span id="cart-count">0</span></button><p id="notice" role="status"></p><div id="filters" aria-label="Cuisine filters"></div><div id="discovery-controls"><label>Budget<select id="budget-filter"><option value="all">Any price</option><option value="700">Dishes up to $7</option><option value="1000">Dishes up to $10</option><option value="1500">Dishes up to $15</option></select></label><label>Dietary preference<select id="diet-filter"><option value="all">All menus</option><option value="vegetarian">Vegetarian options</option></select></label><label>Sort<select id="sort-places"><option value="default">Featured</option><option value="name">Name A–Z</option><option value="price">Lowest starting price</option></select></label><small>Budget filters use listed dish prices. Per-person ranges are estimates. Unpriced menus appear under Any price.</small></div><div class="results-line"><p id="result-count" aria-live="polite"></p><span>Shared places</span></div><div id="order-panel" hidden></div><div id="window"><div id="cards" class="cards"></div></div><div id="empty" hidden><h3>No places found</h3><p>Try another search or category. Open a store to browse its menu and add dishes to your cart.</p><button id="reset">Reset filters</button></div></section>
 <section class="banner"><span class="banner-symbol" aria-hidden="true">✳</span><div><h2>Your next favorite is out there.</h2><p>Can't decide? Let a little curiosity choose for you.</p></div><button id="surprise">Surprise me</button></section></main></div><footer><a class="logo" href="#" aria-label="QxZ – Restaurant"><img src="qxz-logo.svg" alt="QxZ"></a><p>A small collection. Endless possibilities.</p><span>All visitors can see and edit this collection</span></footer>
-<dialog id="details"><button id="close" aria-label="Close details">✕</button><div id="detail-content"></div></dialog><dialog id="mine-dialog" aria-labelledby="mine-title"><button class="dialog-close" aria-label="Close my stores" onclick="this.parentElement.close()">✕</button><h2 id="mine-title">My restaurants</h2><p>Edits and deletions apply to everyone. Restore a built-in listing here anytime.</p><div id="mine-list"></div></dialog><dialog id="add-dialog" aria-labelledby="add-title"><form id="add-form"><h2 id="add-title">Add restaurant</h2><p>Public listing. Anyone can edit or delete it.</p><label>Restaurant name<input id="new-name" autocomplete="off" required maxlength="80" aria-describedby="lookupNotice"></label><small id="lookupNotice">Type 3 letters to search Greater Boston via <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></small><div id="matches" aria-live="polite"></div><label>Cuisine<select id="new-cuisine"><option>Chinese</option><option>Korean</option><option>Japanese</option><option>Thai</option><option>Mexican</option><option>Italian</option><option>Indian</option><option>Vietnamese</option><option>Polish</option><option>Greek</option><option>Lebanese</option><option>Other</option></select></label><label>Photo URL (optional)<input type="url" id="photo-url" maxlength="2048" placeholder="https://example.com/photo.jpg"></label><label>Description<textarea id="new-description" maxlength="300" rows="3"></textarea></label><label>Menu dishes (separate with commas)<input id="new-dishes" maxlength="200"></label><p id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit">Add restaurant</button></div></form></dialog><dialog id="cart-dialog" aria-labelledby="cart-title"><button id="close-cart" class="dialog-close" aria-label="Close cart">✕</button><h2 id="cart-title">Your cart</h2><p>Public cart. Everyone can see and change orders and notes. Avoid personal details. Nothing is sent to a restaurant.</p><div id="cart-items"></div><p id="checkout-summary" class="checkout-summary"></p><label class="order-label">Order name<input id="order-name" maxlength="80" placeholder="Friday dinner"></label><label class="order-label">Notes<textarea id="order-notes" maxlength="1000" placeholder="Preferences or plans"></textarea></label><p id="cart-message" role="status"></p><button id="save-order" class="primary">Save order</button><button id="cancel-edit" class="filter" hidden>Cancel editing</button></dialog><dialog id="dish-dialog" aria-labelledby="dish-title"><form id="dish-form"><h2 id="dish-title">Choose dish</h2><small>Public order. All visitors can read the instructions.</small><p id="dish-note"></p><div id="dish-options"><label class="order-label">Portion<select id="dish-size"><option value="regular">Regular</option><option value="large">Large (+$3.00)</option></select></label><label class="check-option"><input type="checkbox" id="dish-extra"> Extra topping (+$1.50)</label></div><label class="order-label">Quantity<input id="dish-quantity" type="number" min="1" max="99" value="1" required></label><label class="order-label">Special instructions<textarea id="dish-instructions" maxlength="500" placeholder="For example: sauce on the side"></textarea></label><p id="dish-total"></p><p id="dish-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-dish">Cancel</button><button class="primary" type="submit">Add to cart</button></div></form></dialog><dialog id="syncInfo"><h2>Shared with everyone</h2><p id="syncText"></p><p>Anyone with this link can see, edit and delete restaurants, dessert shops, favorites, cart items, orders and notes. Avoid personal information.</p><p>Changes normally appear within a few seconds. Close open forms to see new updates.</p><button class="filter" id="resolveSync" hidden>Load latest shared version</button><button class="filter" id="shareFav" hidden>Share previous favorites only</button><button class="filter" id="shareLocal">Share older data from this browser</button><button class="primary" id="closeSync">Close</button></dialog>
+<dialog id="details"><button id="close" aria-label="Close details">✕</button><div id="detail-content"></div></dialog><dialog id="mine-dialog" aria-labelledby="mine-title"><button class="dialog-close" aria-label="Close my stores" onclick="this.parentElement.close()">✕</button><h2 id="mine-title">My restaurants</h2><p>Edits and deletions apply to everyone. Restore a built-in listing here anytime.</p><div id="mine-list"></div></dialog><dialog id="add-dialog" aria-labelledby="add-title"><form id="add-form"><h2 id="add-title">Add restaurant</h2><p>Public listing in <strong id="storeCity"></strong>. Anyone can edit or delete it.</p><label>Restaurant name<input id="new-name" autocomplete="off" required maxlength="80" aria-describedby="lookupNotice"></label><small id="lookupNotice"><span id="cityHint"></span> via <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></small><div id="matches" aria-live="polite"></div><label>Cuisine<select id="new-cuisine"><option>Chinese</option><option>Korean</option><option>Japanese</option><option>Thai</option><option>Mexican</option><option>Italian</option><option>Indian</option><option>Vietnamese</option><option>Polish</option><option>Greek</option><option>Lebanese</option><option>Other</option></select></label><label>Photo URL (optional)<input type="url" id="photo-url" maxlength="2048" placeholder="https://example.com/photo.jpg"></label><label>Description<textarea id="new-description" maxlength="300" rows="3"></textarea></label><label>Menu dishes (separate with commas)<input id="new-dishes" maxlength="200"></label><p id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit">Add restaurant</button></div></form></dialog><dialog id="cart-dialog" aria-labelledby="cart-title"><button id="close-cart" class="dialog-close" aria-label="Close cart">✕</button><h2 id="cart-title">Your cart</h2><p>Public cart. Everyone can see and change orders and notes. Avoid personal details. Nothing is sent to a restaurant.</p><div id="cart-items"></div><p id="checkout-summary" class="checkout-summary"></p><label class="order-label">Order name<input id="order-name" maxlength="80" placeholder="Friday dinner"></label><label class="order-label">Notes<textarea id="order-notes" maxlength="1000" placeholder="Preferences or plans"></textarea></label><p id="cart-message" role="status"></p><button id="save-order" class="primary">Save order</button><button id="cancel-edit" class="filter" hidden>Cancel editing</button></dialog><dialog id="dish-dialog" aria-labelledby="dish-title"><form id="dish-form"><h2 id="dish-title">Choose dish</h2><small>Public order. All visitors can read the instructions.</small><p id="dish-note"></p><div id="dish-options"><label class="order-label">Portion<select id="dish-size"><option value="regular">Regular</option><option value="large">Large (+$3.00)</option></select></label><label class="check-option"><input type="checkbox" id="dish-extra"> Extra topping (+$1.50)</label></div><label class="order-label">Quantity<input id="dish-quantity" type="number" min="1" max="99" value="1" required></label><label class="order-label">Special instructions<textarea id="dish-instructions" maxlength="500" placeholder="For example: sauce on the side"></textarea></label><p id="dish-total"></p><p id="dish-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-dish">Cancel</button><button class="primary" type="submit">Add to cart</button></div></form></dialog><dialog id="syncInfo"><h2>Shared with everyone</h2><p id="syncText"></p><p>Anyone with this link can see, edit and delete restaurants, dessert shops, favorites, cart items, orders and notes. Avoid personal information.</p><p>Changes normally appear within a few seconds. Close open forms to see new updates.</p><button class="filter" id="resolveSync" hidden>Load latest shared version</button><button class="filter" id="shareFav" hidden>Share previous favorites only</button><button class="filter" id="shareLocal">Share older data from this browser</button><button class="primary" id="closeSync">Close</button></dialog>
 <style>
 #syncStatus{border:0;background:#e4eddf;color:#244732;font:600 12px system-ui;border-radius:18px;padding:8px 11px;white-space:nowrap}
 header .demo{display:none}
@@ -109,7 +109,29 @@ header .demo{display:none}
 #lookupNotice a{text-decoration:underline}
 @media(max-width:760px){body>header{flex-wrap:wrap;align-content:center;justify-content:space-evenly;gap:2px;height:auto!important;min-height:85px;flex-direction:row}body:has(#puppy.active)>header{height:auto!important}#syncStatus{padding:3px 8px;font-size:11px}nav{order:3;width:100%;justify-content:center}body>header .logo img{width:42px}body>header .nav{padding:4px 8px;font-size:13px}}
 </style>
-<script src="shared.js?v=1"></script><script src="app.js?v=shared17"></script><style>nav{align-items:center}#puppy{padding:2px 5px}#puppy img{display:block}#puppy.active{background:#ffdfce}.card{position:relative}.card .save{z-index:1} @media(max-width:520px){header{padding:0 8px}.nav{padding:8px 5px}#puppy img{width:42px;height:42px}}@media(max-width:360px){header{flex-direction:column;height:auto}}</style>
+<style>
+#cityIntro,#cityBar,#locateHere{display:none}
+.atlas:not(.city):not(.arriving) #locateHere{display:block;position:fixed;right:4%;top:24px;z-index:4}
+#cityIntro{max-width:44vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#locateHere,#cityIntro{font-size:14px;padding:10px 14px}
+.atlas:not(.city):not(.arriving) #cityIntro{display:block;position:fixed;top:24px;left:4%;z-index:4}
+#cityBar{gap:8px;align-items:center;margin:0 0 10px}
+#cityBar select{font:inherit;color:inherit;max-width:50%;border:1px solid #ccd6ca;background:white;padding:9px;border-radius:12px}
+#cityBar button{max-width:49%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cityForm,#cityHits{display:grid;gap:8px;margin:12px 0}
+#cities button{margin:4px 2px}
+#cities small{display:block;line-height:1.5}
+#cityQuery{padding:10px;border:1px solid #bbb;border-radius:10px;width:100%}
+#scenes:before{content:attr(data-city);position:absolute;inset:0;display:grid;place-items:center;color:white;font:36px Georgia}
+</style>
+<button class="filter" id="cityIntro" type="button" aria-label="Change city"></button>
+<button class="filter" id="locateHere" type="button">Use my location</button><dialog id="cities"><button id="closeCity" class="dialog-close" aria-label="Close">✕</button>
+<h2>Choose your city</h2><p>This changes the map, photos and store suggestions on this device.</p>
+<button class="primary" id="autoCity">Use my location</button>
+<small>With permission, QxZ checks your city on each visit. For other cities, rounded coordinates go to Photon. Your location isn’t saved in the shared collection. Added listings include the city.</small>
+<button class="filter" id="pickBoston">Boston</button><button class="filter" id="pickGZ">Guangzhou · 广州</button>
+<form id="cityForm"><input id="cityQuery" type="search" placeholder="Search another city" aria-label="City name" required><button class="filter">Find city</button></form><div id="cityMessage" role="status"></div><div id="cityHits"></div>
+<small>Selecting a city manually turns off automatic detection. City search by Photon and OpenStreetMap.</small></dialog><script src="travel.js?v=18"></script><script src="shared.js?v=1"></script><script src="app.js?v=city18"></script><style>nav{align-items:center}#puppy{padding:2px 5px}#puppy img{display:block}#puppy.active{background:#ffdfce}.card{position:relative}.card .save{z-index:1} @media(max-width:520px){header{padding:0 8px}.nav{padding:8px 5px}#puppy img{width:42px;height:42px}}@media(max-width:360px){header{flex-direction:column;height:auto}}</style>
 <script>
 (()=>{
 const favorites=new Set([read('around-saved',[])].flat().filter(Number.isSafeInteger));
@@ -132,7 +154,7 @@ render=()=>{
  });
  const empty=section==='Favorites'&&!favorites.size;
  $('#empty h3').textContent=empty?'No favorites yet':'No places found';
- $('#empty p').textContent=empty?'Tap the heart on a restaurant or dessert to keep it here.':'Try another search or category.';
+ $('#empty p').textContent=empty?'Tap the heart on a restaurant or dessert to keep it here.':!Travel.all&&Travel.city.key!=='Boston'&&section!=='Favorites'?'Add a place in '+Travel.city.name+' or select All cities to browse the shared collection.':'Try another search or category.';
  $('#reset').hidden=empty;$('.banner').hidden=section==='Order'||!filtered().length;
 };
 $('#puppy').addEventListener('click',()=>{$('#reset').click();});
@@ -229,7 +251,7 @@ body>header{top:8px;width:96%;border-radius:20px;padding:0 6px}
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script>
 (()=>{
-const body=document.body,dir=$('#directory'),head=$('header'),ideas=$('#ideas'),home=ideas.parentNode,city=[-71.064,42.355],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const body=document.body,dir=$('#directory'),head=$('header'),ideas=$('#ideas'),home=ideas.parentNode,city=[...Travel.city.point],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bar=document.createElement('div');bar.id='mapFilters';
 bar.innerHTML='<select aria-label="Cuisine"></select><select aria-label="Area"><option value="">All areas</option></select><button class="filter">Reset</button>';
 $('.section-heading').after(bar);
@@ -245,7 +267,26 @@ reset.onclick=()=>$('#reset').click();
 $('#reset').addEventListener('click',()=>{area.value='';render()});
 $('#add-form').addEventListener('submit',()=>{if(!$('#add-form').closest('dialog').open){area.value='';render()}});
 let map,ready=false,active=false,seen=reduce;
-const scenes=[["qxz-sunset.jpg","Sunset"],["https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg/1920px-Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","Back Bay","Alexander Szeremeta","https://commons.wikimedia.org/wiki/File%3ABack_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg/1920px-Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","Public Garden","Christian David","https://commons.wikimedia.org/wiki/File%3ALagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Boston_Skyline_After_Dark.jpg/1920px-Boston_Skyline_After_Dark.jpg","Boston Harbor","Eric Kilby","https://commons.wikimedia.org/wiki/File%3ABoston_Skyline_After_Dark.jpg","https://creativecommons.org/licenses/by-sa/2.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Sunset_Charles_River_Boston.jpg/1920px-Sunset_Charles_River_Boston.jpg","Charles River","Kunstlerbob (Robert Bauer)","https://commons.wikimedia.org/wiki/File%3ASunset_Charles_River_Boston.jpg","https://creativecommons.org/licenses/by-sa/3.0/deed.en"]];
+const bostonScenes=[["qxz-sunset.jpg","Sunset"],["https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg/1920px-Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","Back Bay","Alexander Szeremeta","https://commons.wikimedia.org/wiki/File%3ABack_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg/1920px-Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","Public Garden","Christian David","https://commons.wikimedia.org/wiki/File%3ALagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Boston_Skyline_After_Dark.jpg/1920px-Boston_Skyline_After_Dark.jpg","Boston Harbor","Eric Kilby","https://commons.wikimedia.org/wiki/File%3ABoston_Skyline_After_Dark.jpg","https://creativecommons.org/licenses/by-sa/2.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Sunset_Charles_River_Boston.jpg/1920px-Sunset_Charles_River_Boston.jpg","Charles River","Kunstlerbob (Robert Bauer)","https://commons.wikimedia.org/wiki/File%3ASunset_Charles_River_Boston.jpg","https://creativecommons.org/licenses/by-sa/3.0/deed.en"]];
+const guangzhouScenes=[["https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Canton_Tower_at_night_Guangzhou_2024_dllu.jpg/1920px-Canton_Tower_at_night_Guangzhou_2024_dllu.jpg","Canton Tower","Daniel Lu (User:dllu)","https://commons.wikimedia.org/wiki/File%3ACanton_Tower_at_night_Guangzhou_2024_dllu.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/GuangzhouSkyline2020.jpg/1920px-GuangzhouSkyline2020.jpg","Guangzhou skyline","Josephua","https://commons.wikimedia.org/wiki/File%3AGuangzhouSkyline2020.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/View_of_Pearl_River_From_Canton_Tower.jpg/1920px-View_of_Pearl_River_From_Canton_Tower.jpg","Pearl River","Sparktour","https://commons.wikimedia.org/wiki/File%3AView_of_Pearl_River_From_Canton_Tower.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Canton_Tower%2C_Guangzhou%2C_CN_Lit_up_at_night.jpg/1920px-Canton_Tower%2C_Guangzhou%2C_CN_Lit_up_at_night.jpg","Canton Tower at night","kherzig","https://commons.wikimedia.org/wiki/File%3ACanton_Tower%2C_Guangzhou%2C_CN_Lit_up_at_night.jpg","https://creativecommons.org/licenses/by-sa/3.0/deed.en"]];
+let scenes=[],photoRequest=0;
+async function photos(){
+ const token=++photoRequest,place=Travel.city;
+ slideshow(false);index=0;
+ $('#scenes').dataset.city=place.name;
+ scenes=place.key==='Boston'?bostonScenes:place.key==='Guangzhou'?guangzhouScenes:[];
+ if(!scenes.length){
+ try{
+ const u=new URL('https://en.wikipedia.org/w/api.php');
+ u.search=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'geosearch',ggscoord:place.point.slice().reverse().join('|'),ggsradius:8000,ggslimit:35,prop:'pageimages',piprop:'thumbnail|name',pithumbsize:1280,pilicense:'free'});
+ const r=await fetch(u,{signal:AbortSignal.timeout(10000)}).then(r=>r.json());
+ if(token!==photoRequest)return;
+ const hits=Object.values(r.query.pages).filter(p=>p.thumbnail?.source.startsWith('https://upload.wikimedia.org/')&&p.pageimage&&p.thumbnail.width>=600&&!/logo|flag|map|coat of arms|portrait|svg/i.test(p.pageimage));
+ scenes=hits.slice(0,6).map(p=>[p.thumbnail.source,p.title,'Photo credits & license','https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.pageimage)]);
+ }catch{}
+ }
+ if(token===photoRequest&&scenes.length&&active&&body.classList.contains('city')){slideshow(false);slideshow(true)}
+}
 let rotation,epoch=0,index=0,playing=false;
 function nextScene(token,tries=0){
  if(token!==epoch||tries>=scenes.length)return;
@@ -257,12 +298,19 @@ function nextScene(token,tries=0){
  const layer=$('#scenes'),prior=layer.querySelector("img.current:last-child");
  layer.append(img);img.offsetWidth;img.className='current';
  if(prior)setTimeout(()=>prior.remove(),1700);
- $('#credits').innerHTML=!source?'': '<strong>'+title+'</strong><br><a href="'+source+'" target="_blank" rel="noopener">'+author+'</a> · <a href="'+license+'" target="_blank" rel="noopener">CC BY-SA '+license.split('/')[5]+'</a> · cropped';
+ const credit=$('#credits');credit.replaceChildren();
+ if(source){
+ const titleEl=document.createElement('strong'),a=document.createElement('a');
+ titleEl.textContent=title;a.textContent=author;a.href=source;a.target='_blank';a.rel='noopener';
+ credit.append(titleEl,document.createElement('br'),a);
+ if(license){const l=document.createElement('a');l.href=license;l.textContent='CC BY-SA '+license.split('/')[5];l.target='_blank';l.rel='noopener';credit.append(' · ',l)}
+ credit.append(' · cropped')
+ }
  };
  img.src=src;
 }
 function slideshow(on){
- if(playing===on)return;
+ if(playing===on||on&&!scenes.length)return;
  playing=on;const token=++epoch;
  clearInterval(rotation);
  if(!on){$('#scenes').querySelectorAll('img').forEach(img=>img.remove());$('#credits').replaceChildren();return}
@@ -289,16 +337,16 @@ function update(){
  seen=true;
  }
  $('#mapIntro').style.opacity=1-smooth(p*4);
- $('#mapJump').textContent=end?'Replay ↑':'Skip to Boston ↓';
+ $('#mapJump').textContent=end?'Replay ↑':'Skip to '+Travel.city.name+' ↓';
  slideshow(end);
  if(!ready)return;
  const progress=Math.min(1,p/.70),turn=smooth(progress*2.4),tilt=smooth((progress-.62)/.38);
- map.jumpTo({center:[city[0]+43*(1-turn),city[1]-19*(1-turn)],zoom:Math.log2(Math.min(innerWidth*.8,innerHeight*.69)/164)*(1-smooth(progress))+14.5*smooth(progress),pitch:60*tilt,bearing:-21*tilt});
+ map.jumpTo({center:[city[0]+(city[0]>130?-43:43)*(1-turn),city[1]-Math.sign(city[1])*19*(1-turn)],zoom:Math.log2(Math.min(innerWidth*.8,innerHeight*.69)/164)*(1-smooth(progress))+14.5*smooth(progress),pitch:60*tilt,bearing:-21*tilt});
 }
 function mode(){
  active=section==='Restaurant';body.classList.toggle('atlas',active);
  if(active){
- advanced.before(more);more.append(advanced);$('.section-heading').before(ideas);dir.scrollTop=0;
+ advanced.before(more);more.append(advanced);$('#cityBar').before(ideas);dir.scrollTop=0;
  scrollTo({top:seen?document.body.scrollHeight:0,behavior:'instant'});map?.resize();update()
  }else{
  stopArrival();more.replaceWith(advanced);home.append(ideas);dir.inert=head.inert=false;body.classList.remove('city');area.value='';
@@ -308,7 +356,7 @@ function mode(){
 render=()=>{
  if(active!==(section==='Restaurant'))mode();
  draw();
- if(active){food.replaceChildren(...['All',...cuisines].map(c=>new Option(c==='All'?'All cuisines':c,c)));food.value=category}
+ if(active){area.hidden=!Travel.all&&Travel.city.key!=='Boston';food.replaceChildren(...['All',...cuisines].map(c=>new Option(c==='All'?'All cuisines':c,c)));food.value=category}
 };
 const restaurantTab=$('.nav[data-section="Restaurant"]');
 restaurantTab.addEventListener('click',()=>{
@@ -334,7 +382,15 @@ document.querySelectorAll('.logo').forEach(link=>{
 });
 $('#mapJump').onclick=()=>scrollTo({top:dir.inert?body.scrollHeight:0,behavior:reduce?'instant':'smooth'});
 addEventListener('scroll',update,{passive:true});addEventListener('resize',()=>{if(active&&body.classList.contains('city')&&scrollY<.7*(body.scrollHeight-innerHeight))scrollTo({top:body.scrollHeight,behavior:'instant'});update()});
-render();
+function localView(){
+ area.value='';category='All';$('#search').value='';
+ renderFilters();render();dir.scrollTop=0
+}
+addEventListener('qxz-scope',localView);
+addEventListener('qxz-city',()=>{
+ city.splice(0,2,...Travel.city.point);photos();localView();update()
+});
+Travel.labels();photos();render();update();
 try{
 map=new maplibregl.Map({container:'atlas',style:'https://tiles.openfreemap.org/styles/liberty',interactive:false,center:city,zoom:2,attributionControl:{compact:true}});
 map.once('style.load',()=>{for(const l of map.getStyle().layers){

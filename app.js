@@ -43,10 +43,11 @@ editingId=typeof raw.editingId==='string'&&orders.some(o=>o.id===raw.editingId)?
 reloadOrders();
 let section='Restaurant',category='All';
 function persist(next={}){const value={orders,cart,orderName,orderNotes,editingId,...next};try{QSync.setItem('bq-orders-v1',JSON.stringify(value));return true;}catch{$('#notice').textContent=$('#cart-message').textContent='Could not save changes. Check the public sync status and try again.';return false;}}
-function candidates(){return places.filter(p=>p.type===section);}
+function candidates(){return places.filter(p=>p.type===section&&Travel.matches(p));}
 function baseFiltered(){const q=$('#search').value.trim().toLowerCase();return candidates().filter(p=>(category==='All'||p.cuisine===category)&&[p.name,p.cuisine,p.desc,p.dishes,p.area,p.address].join(' ').toLowerCase().includes(q));}
 function renderFilters(){const cats=['All',...new Set(section==='Restaurant'?cuisines:candidates().map(p=>p.cuisine))];if(!cats.includes(category))category='All';$('#filters').innerHTML=cats.map(c=>`<button class="filter ${category===c?'active':''}" aria-pressed="${category===c}" data-category="${c}">${c==='All'?'All categories':c}</button>`).join('');}
 function render(){
+ $('#cityBar').style.display=['Restaurant','Dessert'].includes(section)?'flex':'none';
  $('#mine').hidden=section==='Order';
  $('#mine').textContent=$('#mine-title').textContent='My '+placeLabel(section)+'s';
  $('#add-restaurant').textContent='+ Add '+placeLabel(section);
@@ -54,7 +55,7 @@ function render(){
  $('#section-title').textContent=section;$('#order-count').textContent=orders.length;$('#cart-count').textContent=cart.reduce((n,i)=>n+i.qty,0);
  $('#add-restaurant').hidden=isOrder;$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
  $('#result-count').textContent=list.length+' places to explore';$('#empty').hidden=isOrder||list.length>0;
- $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${p.mood}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
+ $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${escapeHTML(p.cityName||p.mood)}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
  $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.every(i=>i.storeOnly)?"Store only":o.items.filter(i=>!i.storeOnly).reduce((n,i)=>n+i.qty,0)+" dish(es)"} · Shared collection</p><ul>${o.items.map(i=>i.storeOnly?`<li>${escapeHTML(i.restaurant)} · Choose dishes later</li>`:`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button><p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Open a menu and choose a store or individual dishes to save your first order.</p></div>';
 }
 function navigate(next){$('#notice').textContent='';section=next;category='All';$('#search').value='';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.section===section));renderFilters();render();}
@@ -127,7 +128,7 @@ function saveChange(id,value){
 function reloadCatalog(){
  places.splice(0,places.length,...Array.from(originals.values(),p=>({...p})));
  custom=[];
- try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
+ try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,cityKey:typeof p.cityKey==='string'?p.cityKey:'Boston',cityName:typeof p.cityName==='string'?p.cityName:'Boston',name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
 
 
  changes=read(changesKey,{});
@@ -146,7 +147,7 @@ function managePlace(p){
  return `<div class="manage-place"><button class="filter" data-change="${p.id}">Edit ${placeLabel(p.type)}</button><button class="filter" data-erase="${p.id}">Delete</button></div>`;
 }
 function openEditor(p){
- editingPlace=p;clearSuggestions();
+ editingPlace=p;clearSuggestions();$('#storeCity').textContent=p?(p.cityName||'Boston'):Travel.city.name;
  const type=p?.type||section,options=categoriesFor(type);
  $('#new-name').parentElement.firstChild.textContent=type==='Dessert'?'Dessert shop name':'Restaurant name';
  $('#new-cuisine').parentElement.firstChild.textContent=type==='Dessert'?'Dessert category':'Cuisine';
@@ -206,7 +207,7 @@ $('#add-form').addEventListener('submit',event=>{
  const type=editingPlace?.type||section;
  if(!categoriesFor(type).includes(cuisine))return;
  const photo=photoURL($("#photo-url").value);if($("#photo-url").value.trim()&&!photo){$("#form-error").textContent="Use an HTTPS image link.";return;}
- const entry={photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
+ const entry={cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
  const builtIn=originals.has(entry.id);
  const fields={name,cuisine,photo,desc:entry.desc,dishes:entry.dishes};
  try{if(builtIn)saveChange(entry.id,fields);else QSync.setItem('bq-restaurants',JSON.stringify(editingPlace?custom.map(p=>p===editingPlace?entry:p):[...custom,entry]));}
@@ -281,12 +282,12 @@ function clearSuggestions(){
 $('#new-name').addEventListener('input',()=>{
  clearSuggestions();
  const q=$('#new-name').value.trim(),box=$('#matches');
- if(q.length<3)return;
- box.textContent='Looking near Boston…';
+ if(q.length<(Travel.city.code==='CN'?2:3))return;
+ box.textContent='Looking near '+Travel.city.name+'…';
  searchTimer=setTimeout(async()=>{
   const task=lookup=new AbortController();
   const url=new URL('https://photon.komoot.io/api/');
-  url.search=new URLSearchParams({q,lat:'42.36',lon:'-71.06',bbox:'-71.6,42,-70.5,42.8',limit:'25',lang:'en'});
+  url.search=new URLSearchParams(Travel.params(q));
   const timeout=setTimeout(()=>task.abort(),9000);
   try{
    const data=await fetch(url,{signal:task.signal,referrerPolicy:'no-referrer'}).then(r=>r.json());
@@ -307,7 +308,7 @@ $('#new-name').addEventListener('input',()=>{
     button.onclick=()=>{
      $('#new-name').value=p.name.slice(0,80);
      if(location&&!$('#new-description').value.trim())$('#new-description').value=location.slice(0,300);
-     const match=places.find(x=>x.type===section&&x.name.toLowerCase()===p.name.toLowerCase());
+     const match=places.find(x=>x.type===section&&(x.cityKey||'Boston')===Travel.city.key&&x.name.toLowerCase()===p.name.toLowerCase());
      const hint=match?.cuisine||(dessert?({bakery:'Bakery',ice_cream:'Ice cream',cafe:'Café',pastry:'Bakery',coffee:'Café'})[p.osm_value]:null);
      if(hint)$('#new-cuisine').value=hint;
      else if(!editingPlace&&category==='All')$('#new-cuisine').value='Other';
