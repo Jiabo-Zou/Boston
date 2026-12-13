@@ -207,7 +207,7 @@ function openEditor(p){
  $('#new-description').value=p?.desc||'';
  $('#photo-url').value=p?.photo===p?.branch?.autoPhoto?'':p?.photo||'';
  loadDishes(p);
- resetBranch(p);addDialog.showModal();$('#new-name').focus();
+ $("#official").open=false;$("#web-domain").value="";resetWeb();resetBranch(p);addDialog.showModal();$('#new-name').focus();
 }
 const mineDialog=$('#mine-dialog');
 function listMine(){
@@ -403,6 +403,7 @@ function invalidateBranch(){
  autoValues={};selectedBranch={};$('#branchPreview').hidden=true
 }
 async function chooseBranch(p,address){
+ resetWeb();$("#official").open=false;
  const seq=++branchSeq;
  clearSuggestions();
  $('#new-name').value=p.name.slice(0,80);
@@ -416,8 +417,8 @@ async function chooseBranch(p,address){
  lookupBusy(true);
  previewBranch(warning+'Checking the listing and linked menu…');
  const ref=({N:'node',W:'way',R:'relation'})[p.osm_type]+'/'+p.osm_id;
- let info={};
- try{
+ let info=p.siteInfo||{};
+ if(!p.siteInfo)try{
   const r=await fetch('https://qxz-boston-shared.safesole256.chatgpt.site/venue?id='+ref,{signal:AbortSignal.timeout(11000)});
   if(r.ok)info=await r.json()
  }catch{}
@@ -430,7 +431,7 @@ async function chooseBranch(p,address){
  const menu=photoURL(match?.url||info.menu||(brand?.[1]!==site?brand?.[1]:''));
  selectedBranch.website=site;
  selectedBranch.note=brand?'Brand highlights. Items may vary by location.':'Confirm availability and prices with the store.';
- const hint=match?.cuisine||categoriesFor(section).find(c=>info.cuisine?.toLowerCase().split(';').includes(c.toLowerCase()))||
+ const hint=match?.cuisine||(categoriesFor(section).includes(info.cuisine)?info.cuisine:null)||categoriesFor(section).find(c=>info.cuisine?.toLowerCase().split(';').includes(c.toLowerCase()))||
  (section==='Dessert'?brand?.[4]||({bakery:'Bakery',ice_cream:'Ice cream',cafe:'Café',pastry:'Bakery',coffee:'Café'})[p.osm_value]:null);
  if(!editingPlace&&category==='All'&&$('#new-cuisine').value===categoriesFor(section)[0])$('#new-cuisine').value=hint||'Other';
  selectedBranch.autoPhoto=photo;
@@ -447,9 +448,68 @@ let searchTimer,lookup;
 function clearSuggestions(){
  clearTimeout(searchTimer);lookup?.abort();$('#matches').replaceChildren()
 }
+const tartSite={name:'Diamond Tart',address:'181 Harvard Ave, Allston, Boston, MA 02134',website:'https://www.diamondtart.com/',menu:'https://www.diamondtart.com/menu/',photo:'https://website-cdn.menusifu.com/wp-content/uploads/diamondtart.com/2025/06/Diamond-Tart-Bubble-Tea-Store-Pistachio-Croissant-Egg-Tart-Boston.png',items:['Classic Croissant Egg Tart','Pistachio Croissant Egg Tart','Cinnamon Apple Croissant Egg Tart','Pistachio Canele','Roselle Lychee Bloom','Pistachio Coconut Tea'],cuisine:'Bakery'};
+let webToken=0;
+function resetWeb(){
+ webToken++;
+ $('#web-choice').replaceChildren();
+ $('#web-state').textContent='';
+ $('#web-find').href='https://www.google.com/search?q='+encodeURIComponent([$('#new-name').value,Travel.city.name,'official website menu'].join(' '));
+}
+function offerWebsite(info){
+ const name=info.name||$('#new-name').value.trim();
+ const choice=document.createElement('button');
+ choice.type='button';choice.className='filter';
+ choice.textContent=[info.title||name,info.address,new URL(info.website).hostname].filter(Boolean).join(' · ');
+ choice.onclick=()=>{
+  const address=info.address||$('#branchAddr').value.trim();
+  invalidateBranch();
+  $('#official').open=false;
+  resetWeb();
+  chooseBranch({name,city:Travel.city.name,siteInfo:info},address);
+ };
+ $('#web-choice').replaceChildren(choice);
+ $('#web-state').textContent='Check the store and address. Select the result to use it.';
+}
+function suggestWebsite(){
+ resetWeb();
+ const key=$('#new-name').value.toLowerCase().replace(/\s/g,'');
+ if(Travel.city.key==='Boston'&&section==='Dessert'&&['diamondtart','dimondtart'].some(n=>key.length>=5&&n.startsWith(key))){
+  $('#official').open=true;offerWebsite(tartSite);
+ }
+}
+$('#new-name').addEventListener('input',suggestWebsite);
+$('#web-domain').addEventListener('input',resetWeb);
+$('#web-domain').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#web-check').click()}};
+$('#web-check').onclick=async()=>{
+ resetWeb();
+ const token=webToken,name=$('#new-name').value.trim();
+ if(!name){$('#new-name').focus();return}
+ const raw=$('#web-domain').value.trim()||name.toLowerCase().replace(/[^a-z0-9]/g,'')+'.com';
+ try{
+  const url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+  const host=url.hostname.replace(/^www\./,'');
+  if(!host.includes('.')||url.username||url.password||url.port)throw Error();
+  if(host==='diamondtart.com'&&Travel.city.key==='Boston')return offerWebsite(tartSite);
+  $('#web-state').textContent='Checking website…';
+  for(const domain of [url.hostname,url.hostname===host?'www.'+host:host]){
+   const res=await fetch('https://qxz-boston-shared.safesole256.chatgpt.site/homepage?host='+encodeURIComponent(domain),{signal:AbortSignal.timeout(10000)});
+   if(token!==webToken)return;
+   if(!res.ok)continue;
+   const info=await res.json();
+   if(token!==webToken)return;
+   if(!$('#web-domain').value.trim()&&![info.title,info.name].some(v=>v&&v.toLowerCase().replace(/[^a-z0-9]/g,'').includes(host.split('.')[0])))continue;
+   return offerWebsite(info);
+  }
+  const brand=knownBrands.find(b=>b[0]===host);
+  if(brand)return offerWebsite({website:'https://'+host+'/',menu:brand[1],photo:brand[2],items:brand[3].split(' · '),cuisine:brand[4]});
+  throw Error();
+ }catch{if(token===webToken)$('#web-state').textContent='No details found. Check the website or enter the store manually.'}
+};
 function findBranches(e){
  clearSuggestions();
  if($('#branchFields').hidden)return;
+ if(e.target.id==='branchAddr'&&selectedBranch.website&&!selectedBranch.coords){selectedBranch.address=e.target.value;previewBranch();return}
  if(e.target.id==='new-name'&&editingPlace&&!autoValues['#branchAddr'])return;
  invalidateBranch();
  const loc=$('#branchAddr').value.trim();
@@ -481,7 +541,7 @@ function findBranches(e){
     button.onclick=()=>chooseBranch(p,location);
     box.append(button);if(box.children.length>=7)break
    }
-   if(!seen.size)box.textContent='No local matches. You can enter the store manually.'
+   if(!seen.size){box.textContent='No map matches. Try the official website below.';$('#official').open=true}
   }catch{if(lookup===task&&$('#new-name').value.trim()===q)box.textContent='Search unavailable. You can still enter the store manually.'}
   finally{clearTimeout(timeout)}
  },450)
