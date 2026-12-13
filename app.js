@@ -28,7 +28,8 @@ const categoriesFor=type=>type==='Dessert'?['Cakes','Matcha','Bakery','Ice cream
 const placeLabel=type=>type==='Dessert'?'dessert shop':'restaurant';
 let custom=[];
 const $=s=>document.querySelector(s),dialog=$('#details');
-const menuFor=p=>p.dishes==='No dishes added yet.'?[]:p.dishes.split(/[·,，、\n]/).map(s=>s.trim()).filter(Boolean);
+const menuFor=p=>validRows(p)?.map(r=>r.name)??legacyMenu(p);
+function legacyMenu(p){return p.dishes==='No dishes added yet.'?[]:p.dishes.split(/[·,，、\n]/).map(s=>s.trim()).filter(Boolean);}
 const read=(key,fallback)=>{try{return JSON.parse(QSync.getItem(key))??fallback;}catch{return fallback;}};
 const validItem=i=>i&&Number.isSafeInteger(i.placeId)&&typeof i.restaurant==='string'&&(i.storeOnly===true||typeof i.dish==='string'&&i.dish.length>0)&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=99;
 let orders,cart,orderName,orderNotes,editingId;
@@ -128,7 +129,7 @@ function saveChange(id,value){
 function reloadCatalog(){
  places.splice(0,places.length,...Array.from(originals.values(),p=>({...p})));
  custom=[];
- try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,branch:cleanBranch(p.branch),area:cleanBranch(p.branch)?.area||'',cityKey:typeof p.cityKey==='string'?p.cityKey:'Boston',cityName:typeof p.cityName==='string'?p.cityName:'Boston',name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
+ try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,branch:cleanBranch(p.branch),area:cleanBranch(p.branch)?.area||'',cityKey:typeof p.cityKey==='string'?p.cityKey:'Boston',cityName:typeof p.cityName==='string'?p.cityName:'Boston',name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),menuRows:validRows(p),dishes:p.dishes,emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
 
 
  changes=read(changesKey,{});
@@ -136,7 +137,7 @@ function reloadCatalog(){
  const change=changes[id],p=places.find(x=>x.id===id);
  if(change===null)places.splice(places.indexOf(p),1);
  else if(change&&categoriesFor(original.type).includes(change.cuisine)&&['name','desc','dishes'].every(k=>typeof change[k]==='string')){
- const {name,desc,dishes,cuisine}=change;Object.assign(p,{name,desc,dishes,cuisine,photo:photoURL(change.photo)});
+ const {name,desc,dishes,cuisine}=change;Object.assign(p,{menuRows:validRows(change),name,desc,dishes,cuisine,photo:photoURL(change.photo)});
  }
 }
 
@@ -146,6 +147,52 @@ let editingPlace=null;
 function managePlace(p,showDelete=false){
  return `<div class="manage-place"><button class="filter" data-change="${p.id}">Edit ${placeLabel(p.type)}</button>${showDelete?`<button class="filter" data-erase="${p.id}">Delete</button>`:""}</div>`;
 }
+let dishRows=[];
+function validRows(p){
+ return Array.isArray(p.menuRows)&&p.menuRows.every(r=>typeof r?.name==='string'&&r.name.trim())&&
+ (p.menuRows.map(r=>r.name).join(' · ')||'No dishes added yet.')===p.dishes?p.menuRows:null;
+}
+function loadDishes(p){
+ $('#dish-add').value='';
+ const original=originals.get(p?.id);
+ dishRows=p?validRows(p)?.map(r=>({...r}))||menuFor(p).map(name=>({name,source:original?menuFor(original).indexOf(name):-1})):[];
+ renderDishes();
+}
+function syncDishes(){
+ $('#new-dishes').value=dishRows.map(r=>r.name).join(' · ');
+}
+function renderDishes(){
+ syncDishes();
+ const list=$('#dish-rows');list.replaceChildren();
+ for(const row of dishRows){
+  const line=document.createElement('div');line.className='dish-line';
+  function button(label,cls,action){
+   const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=action;line.append(b);return b;
+  }
+  function rename(){
+   if(!line.contains(title))return;
+   const input=document.createElement('input');input.value=row.name;input.maxLength=120;input.setAttribute('aria-label','Dish name');
+   input.onblur=()=>{if(input.value.trim())row.name=input.value.trim();title.textContent=row.name;input.replaceWith(title);syncDishes()};
+   input.onkeydown=e=>{
+    if(e.isComposing||!['Enter','Escape'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();if(e.key==='Escape')input.value=row.name;input.blur();title.focus();
+   };
+   title.replaceWith(input);input.focus();input.select();
+  }
+  const title=button(row.name,'dish-name',e=>{if(e.detail===0)rename()});
+  title.ondblclick=rename;
+  button('Edit','filter',rename);
+  button('Remove','filter dish-remove',()=>{dishRows=dishRows.filter(r=>r!==row);line.remove();syncDishes()});
+  list.append(line);
+ }
+}
+function addDish(){
+ const input=$('#dish-add'),name=input.value.trim();
+ if(name){dishRows.push({name,source:-1});input.value='';renderDishes()}
+ input.focus();
+}
+$('#dish-plus').onclick=addDish;
+$('#dish-add').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addDish()}};
 function openEditor(p){
  editingPlace=p;clearSuggestions();$('#storeCity').textContent=p?(p.cityName||'Boston'):Travel.city.name;
  const type=p?.type||section,options=categoriesFor(type);
@@ -159,7 +206,7 @@ function openEditor(p){
  $('#new-cuisine').value=p?.cuisine||(options.includes(category)?category:options[0]);
  $('#new-description').value=p?.desc||'';
  $('#photo-url').value=p?.photo===p?.branch?.autoPhoto?'':p?.photo||'';
- $('#new-dishes').value=p?.dishes==='No dishes added yet.'?'':p?.dishes||'';
+ loadDishes(p);
  resetBranch(p);addDialog.showModal();$('#new-name').focus();
 }
 const mineDialog=$('#mine-dialog');
@@ -209,9 +256,10 @@ $('#add-form').addEventListener('submit',event=>{
  const photo=$("#photo-url").value.trim()?photoURL($("#photo-url").value):selectedBranch.autoPhoto||"";if($("#photo-url").value.trim()&&!photo){$("#form-error").textContent="Use an HTTPS image link.";return;}
  const branch=readBranch();
  if($('#branchMenu').value.trim()&&!branch.menu){$('#form-error').textContent='Use an HTTPS menu link.';$('#branchExtras').open=true;return}
- const entry={branch,area:branch.area,cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
+ if($("#dish-add").value.trim())addDish();
+ const entry={menuRows:dishRows,branch,area:branch.area,cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
  const builtIn=originals.has(entry.id);
- const fields={name,cuisine,photo,desc:entry.desc,dishes:entry.dishes};
+ const fields={menuRows:dishRows,name,cuisine,photo,desc:entry.desc,dishes:entry.dishes};
  try{if(builtIn)saveChange(entry.id,fields);else QSync.setItem('bq-restaurants',JSON.stringify(editingPlace?custom.map(p=>p===editingPlace?entry:p):[...custom,entry]));}
  catch{$('#form-error').textContent='Unable to save. Check the public sync status and try again.';return;}
  if(editingPlace)Object.assign(editingPlace,builtIn?fields:entry);else{custom.push(entry);places.push(entry);}$('#budget-filter').value='all';$('#diet-filter').value='all';category=cuisine;$('#search').value='';renderFilters();render();addDialog.close();$('#notice').textContent=name+(editingPlace?' updated in ':' added to ')+cuisine+'. Shared collection.';
@@ -235,7 +283,7 @@ const sampleMenus={
  9:[['Pastries',450,true],['Pastries',550,true],['Tarts',750,true]]
 };
 function money(cents){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);}
-function menuInfo(p,index){const original=originals.get(p.id);if(original&&original.dishes!==p.dishes){index=menuFor(original).indexOf(menuFor(p)[index]);if(index<0)return {group:"Menu",cents:null,vegetarian:false};}if(p.address)return {group:"Menu highlights",cents:p.prices[index]??null,vegetarian:false};const d=sampleMenus[p.id]?.[index];return {group:d?.[0]||'Menu',cents:d?.[1]??null,vegetarian:d?.[2]??false};}
+function menuInfo(p,index){const original=originals.get(p.id);if(original&&validRows(p)){index=p.menuRows[index]?.source;if(!Number.isInteger(index)||index<0||index>=menuFor(original).length)return {group:"Menu",cents:null,vegetarian:false};}else if(original&&original.dishes!==p.dishes){index=menuFor(original).indexOf(menuFor(p)[index]);if(index<0)return {group:"Menu",cents:null,vegetarian:false};}if(p.address)return {group:"Menu highlights",cents:p.prices[index]??null,vegetarian:false};const d=sampleMenus[p.id]?.[index];return {group:d?.[0]||'Menu',cents:d?.[1]??null,vegetarian:d?.[2]??false};}
 function startingPrice(p){const prices=menuFor(p).map((_,i)=>menuInfo(p,i).cents).filter(Number.isInteger);return prices.length?Math.min(...prices):Infinity;}
 function budgetMatches(p,band){
  const estimate=String(p.branch?.price||p.range||'').trim();
@@ -351,6 +399,7 @@ function invalidateBranch(){
  lookupBusy(false);
  branchSeq++;
  for(const [key,value] of Object.entries(autoValues))if($(key).value===value)$(key).value='';
+ if(!$('#new-dishes').value)loadDishes(null);
  autoValues={};selectedBranch={};$('#branchPreview').hidden=true
 }
 async function chooseBranch(p,address){
@@ -386,7 +435,7 @@ async function chooseBranch(p,address){
  if(!editingPlace&&category==='All'&&$('#new-cuisine').value===categoriesFor(section)[0])$('#new-cuisine').value=hint||'Other';
  selectedBranch.autoPhoto=photo;
  fillField('#new-description',match?.desc||'');
- fillField('#new-dishes',dishes.slice(0,200).replace(/ · [^·]*$/,s=>dishes.length>200?'':s));
+ if(dishes&&!$('#new-dishes').value){loadDishes({dishes});autoValues['#new-dishes']=$('#new-dishes').value}
  fillField('#branchMenu',menu);
  if(match?.range)fillField('#branchPrice',/^[0-9]/.test(match.range)?'$'+match.range:match.range);
  previewBranch(warning+[(photo||photoURL($('#photo-url').value))?'Photo found.':'No photo found.',dishes?'Review the dishes below.':menu?'Open Menu for current items.':'No published dishes found. Add dishes manually or save the store only.'].join(' '))
