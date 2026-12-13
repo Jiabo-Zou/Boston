@@ -1,0 +1,79 @@
+(()=>{
+const skip=$('#skip'),cue=$('#cue'),tools=document.createElement('div'),actions=document.createElement('div');
+tools.id='tools';actions.id='actions';$('#explore').prepend(tools);tools.after(actions);
+tools.innerHTML='<select id="cuisine" aria-label="Cuisine"></select><select id="area" aria-label="Area"><option value="">Area</option></select><button id="clear">Reset</button>';
+tools.prepend($('.search'));$('#search').placeholder='Search stores';
+for(const id of ['#budget-filter','#diet-filter','#sort-places'])tools.insertBefore($(id),$('#clear'));
+for(const id of ['#add-restaurant','#open-cart','#surprise'])actions.append($(id));
+const area=$('#area'),food=$('#cuisine');
+for(const name of [...new Set(places.map(p=>p.area).filter(Boolean))].sort())area.add(new Option(name,name));
+const base=filtered,previous=render;
+filtered=()=>base().filter(p=>!area.value||p.area===area.value);
+render=()=>{
+ previous();
+ tools.hidden=section==='Order';$('#window').hidden=tools.hidden;$('#surprise').hidden=tools.hidden||!filtered().length;
+ food.replaceChildren(...[...document.querySelectorAll('[data-category]')].map(b=>new Option(b.dataset.category==='All'?'Cuisine':b.dataset.category,b.dataset.category)));
+ food.value=category;
+ queue();
+};
+food.onchange=()=>{category=food.value;renderFilters();render();finish()};
+area.onchange=()=>{render();finish()};
+$('#clear').onclick=()=>$('#reset').click();
+$('#reset').addEventListener('click',()=>{area.value='';render();finish()});
+$('.search').oninput=()=>finish();
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{area.value='';$('#budget-filter').value=$('#diet-filter').value='all';render();finish()}));
+$('#add-form').addEventListener('submit',()=>{if(!$('#add-dialog').open){area.value='';render();finish()}});
+$('#replay').onclick=()=>start();
+$('#cards').onfocusin=e=>{if(e.target.matches(':focus-visible'))scrollTo(0,distance()+Math.max(0,e.target.closest('article').offsetTop-$('#window').clientHeight/2))};
+const c=document.querySelector('canvas'),g=c.getContext('2d'),img=new Image(),cl=x=>Math.max(0,Math.min(1,x)),ease=x=>cl(x)**2*(3-2*cl(x));const walk=new Image();walk.onload=()=>queue();walk.src="walk.jpg";let raf=0,position=0;
+const distance=()=>document.querySelector('#track').offsetHeight;
+function finish(){scrollTo(0,distance());position=1;draw()}
+function start(){scrollTo(0,0);position=0;draw()}
+function draw(){raf=0;let target=cl(scrollY/distance());position+=(target-position)*.155;if(Math.abs(position-target)<.0004)position=target;else queue();let progress=position,t=progress*5.8;
+const main=$('#directory'),fade=ease((t-3.52)/1.92);
+skip.hidden=t>3.2;
+$('#window').scrollTop=0;const names=$('#cards'),extra=Math.max(0,names.offsetHeight-names.parentNode.clientHeight);
+document.body.style.height=(distance()+innerHeight+extra)+'px';
+names.style.transform='translateY('+(-Math.min(extra,Math.max(0,scrollY-distance())))+'px)';
+main.inert=progress<.999;
+const pieces=main.querySelectorAll('header,#tools,#actions,.card,#empty,#order-panel');
+pieces.forEach((el,i)=>{
+ const f=ease((t-3.74-Math.min(i,9)*.075)/1.34);
+ el.style.opacity=f;el.style.transform=fade===1&&f===1?'none':'translate3d('+((fade-1)*innerWidth*.29)+'px,'+((1-f)*10)+'px,0)';
+});
+cue.textContent=progress<.01?'Scroll to begin':'Keep scrolling';
+cue.style.opacity=1-ease((t-3)/.4);
+if(!img.naturalWidth)return;
+let w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#fdfdfd';g.fillRect(0,0,w,h);
+const mobile=w<=760,base=Math.min(w*(mobile?.69:.47),h*(mobile?.39:.8)),size=base;
+const u=cl(t/2.15),travel=u<.8?1-u/.9:(1-u)**2/.36;
+const x=w/2+(w/2+base*.19)*travel+(mobile?w*.14:w*.29)*fade;
+const y=mobile?h*(.5-.2*fade):h*.535;
+const step=(w/2+base*.19)*(1-travel)*8/(size*.69),k=t<2.03?Math.floor(step)%4:t<2.28?4:t<2.54?5:t<2.86?6:7;
+const bounce=k<4?-.009*size*Math.sin(Math.PI*step)**2:0;
+const settle=(ease((t-2.44)/.45)-ease((t-2.89)/.28))*.018*size;
+function paint(frame,alpha){
+ g.globalAlpha=alpha;g.drawImage(img,(frame%4)*img.width/4+2,Math.floor(frame/4)*img.height/2+2,img.width/4-4,img.height/2-4,x-size*.5,y-size*.5+(frame<4?size*.035:0)+bounce+settle,size,size);
+}
+if(t<2.03&&walk.naturalWidth){
+ const phase=step%8;
+ const stride=(i,alpha)=>{
+ const sw=walk.width/4,sh=walk.height/2;
+ g.globalAlpha=alpha;
+ g.drawImage(walk,i%4*sw+2,Math.floor(i/4)*sh+2,sw-4,sh-4,x-size*.5,y-size*.465+size*.006*Math.cos(step*Math.PI/2),size,size);
+ };
+ stride(Math.floor(phase),1);
+ stride((Math.floor(phase)+1)%8,ease((phase%1-.48)/.52));
+ if(t>1.88)paint(4,ease((t-1.88)/.15));
+}else{
+ paint(k,1);
+ for(const [edge,next] of [[2.28,5],[2.54,6],[2.86,7]])if(t<edge&&t>edge-.12)paint(next,ease((t-edge+.12)/.12));
+}
+g.globalAlpha=1;
+}
+function queue(){if(!raf)raf=requestAnimationFrame(draw)}
+addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);
+skip.onclick=finish;img.onload=()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else draw()};
+img.src='sit.jpg';
+new ResizeObserver(queue).observe($('#cards'));render();draw();
+})();
