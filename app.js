@@ -23,9 +23,11 @@ places.unshift(...boston.map(([name,area,address,range,desc,menu,prices,url,sour
 })));
 const cuisines=['Chinese','Korean','Japanese','Thai','Mexican','Italian','Indian','Vietnamese','Polish','Greek','Lebanese','Other'];
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const originals=new Map(places.filter(p=>p.type==='Restaurant').map(p=>[p.id,{...p}]));
+const originals=new Map(places.map(p=>[p.id,{...p}]));
+const categoriesFor=type=>type==='Dessert'?['Cakes','Matcha','Bakery','Ice cream','Bubble tea','Café','Other']:cuisines;
+const placeLabel=type=>type==='Dessert'?'dessert shop':'restaurant';
 let custom=[];
-try{const data=JSON.parse(localStorage.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&cuisines.includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,name:p.name.slice(0,80),type:'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
+try{const data=JSON.parse(localStorage.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
 
 const $=s=>document.querySelector(s),dialog=$('#details');
 const menuFor=p=>p.dishes==='No dishes added yet.'?[]:p.dishes.split(/[·,\n]/).map(s=>s.trim()).filter(Boolean);
@@ -42,12 +44,14 @@ function candidates(){return places.filter(p=>p.type===section);}
 function baseFiltered(){const q=$('#search').value.trim().toLowerCase();return candidates().filter(p=>(category==='All'||p.cuisine===category)&&[p.name,p.cuisine,p.desc,p.dishes,p.area,p.address].join(' ').toLowerCase().includes(q));}
 function renderFilters(){const cats=['All',...new Set(section==='Restaurant'?cuisines:candidates().map(p=>p.cuisine))];if(!cats.includes(category))category='All';$('#filters').innerHTML=cats.map(c=>`<button class="filter ${category===c?'active':''}" aria-pressed="${category===c}" data-category="${c}">${c==='All'?'All categories':c}</button>`).join('');}
 function render(){
- $('#mine').hidden=section!=='Restaurant';
+ $('#mine').hidden=section==='Order';
+ $('#mine').textContent=$('#mine-title').textContent='My '+placeLabel(section)+'s';
+ $('#add-restaurant').textContent='+ Add '+placeLabel(section);
  const isOrder=section==='Order',list=filtered();
  $('#section-title').textContent=section;$('#order-count').textContent=orders.length;$('#cart-count').textContent=cart.reduce((n,i)=>n+i.qty,0);
- $('#add-restaurant').hidden=section!=='Restaurant';$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
+ $('#add-restaurant').hidden=isOrder;$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
  $('#result-count').textContent=list.length+' places to explore';$('#empty').hidden=isOrder||list.length>0;
- $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${p.mood}</span><span class="view">View menu</span></div></div></button>${section==="Restaurant"?managePlace(p):""}</article>`).join('');
+ $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${p.mood}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
  $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.every(i=>i.storeOnly)?"Store only":o.items.filter(i=>!i.storeOnly).reduce((n,i)=>n+i.qty,0)+" dish(es)"} · Saved on this device</p><ul>${o.items.map(i=>i.storeOnly?`<li>${escapeHTML(i.restaurant)} · Choose dishes later</li>`:`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button><p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Open a menu and choose a store or individual dishes to save your first order.</p></div>';
 }
 function navigate(next){$('#notice').textContent='';section=next;category='All';$('#search').value='';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.section===section));renderFilters();render();}
@@ -117,21 +121,25 @@ function saveChange(id,value){
 for(const [id,original] of originals){
  const change=changes[id],p=places.find(x=>x.id===id);
  if(change===null)places.splice(places.indexOf(p),1);
- else if(change&&cuisines.includes(change.cuisine)&&['name','desc','dishes'].every(k=>typeof change[k]==='string')){
+ else if(change&&categoriesFor(original.type).includes(change.cuisine)&&['name','desc','dishes'].every(k=>typeof change[k]==='string')){
  const {name,desc,dishes,cuisine}=change;Object.assign(p,{name,desc,dishes,cuisine,photo:photoURL(change.photo)});
  }
 }
 let editingPlace=null;
 function managePlace(p){
- return p.type==="Restaurant"?`<div class="manage-place"><button class="filter" data-change="${p.id}">Edit restaurant</button><button class="filter" data-erase="${p.id}">Delete</button></div>`:'';
+ return `<div class="manage-place"><button class="filter" data-change="${p.id}">Edit ${placeLabel(p.type)}</button><button class="filter" data-erase="${p.id}">Delete</button></div>`;
 }
 function openEditor(p){
  editingPlace=p;
+ const type=p?.type||section,options=categoriesFor(type);
+ $('#new-name').parentElement.firstChild.textContent=type==='Dessert'?'Dessert shop name':'Restaurant name';
+ $('#new-cuisine').parentElement.firstChild.textContent=type==='Dessert'?'Dessert category':'Cuisine';
+ $('#new-cuisine').replaceChildren(...options.map(c=>new Option(c,c)));
  $('#add-form').reset();$('#form-error').textContent='';
- $('#add-title').textContent=p?'Edit restaurant':'Add restaurant';
- $('#add-form [type=submit]').textContent=p?'Save changes':'Add restaurant';
+ $('#add-title').textContent=(p?'Edit ':'Add ')+placeLabel(type);
+ $('#add-form [type=submit]').textContent=p?'Save changes':'Add '+placeLabel(type);
  $('#new-name').value=p?.name||'';
- $('#new-cuisine').value=p?.cuisine||(cuisines.includes(category)?category:'Chinese');
+ $('#new-cuisine').value=p?.cuisine||(options.includes(category)?category:options[0]);
  $('#new-description').value=p?.desc||'';
  $('#photo-url').value=p?.photo||'';
  $('#new-dishes').value=p?.dishes==='No dishes added yet.'?'':p?.dishes||'';
@@ -139,9 +147,9 @@ function openEditor(p){
 }
 const mineDialog=$('#mine-dialog');
 function listMine(){
- const active=[...custom].reverse().concat(places.filter(p=>originals.has(p.id)));
- const reset=[...originals.values()].filter(p=>changes[p.id]!==undefined);
- $('#mine-list').innerHTML=(reset.length?'<h3>Restore original listings</h3>'+reset.map(p=>`<button class="filter" data-restore="${p.id}">Restore ${escapeHTML(p.name)}</button>`).join(''):'')+'<h3>Restaurants</h3>'+active.map(p=>`<article><strong>${escapeHTML(p.name)}</strong> · ${escapeHTML(p.cuisine)}${managePlace(p)}</article>`).join('');
+ const active=[...custom].reverse().concat(places.filter(p=>originals.has(p.id))).filter(p=>p.type===section);
+ const reset=[...originals.values()].filter(p=>p.type===section&&changes[p.id]!==undefined);
+ $('#mine-list').innerHTML=(reset.length?'<h3>Restore original listings</h3>'+reset.map(p=>`<button class="filter" data-restore="${p.id}">Restore ${escapeHTML(p.name)}</button>`).join(''):'')+'<h3>'+$('#mine-title').textContent+'</h3>'+active.map(p=>`<article><strong>${escapeHTML(p.name)}</strong> · ${escapeHTML(p.cuisine)}${managePlace(p)}</article>`).join('');
 }
 $('#mine').onclick=()=>{listMine();mineDialog.showModal()};
 $('#mine-list').addEventListener('click',manageClick);
@@ -158,7 +166,7 @@ function manageClick(e){
  }
  const button=e.target.closest('[data-change],[data-erase]');
  if(!button)return;
- const p=places.find(x=>x.type==="Restaurant"&&x.id===Number(button.dataset.change||button.dataset.erase));
+ const p=places.find(x=>x.id===Number(button.dataset.change||button.dataset.erase));
  if(!p)return;
  if(button.dataset.change){if(mineDialog.open)mineDialog.close();if(dialog.open)dialog.close();openEditor(p);return;}
  if(!confirm('Delete “'+p.name+'” from this browser? Saved orders and cart items will remain.'))return;
@@ -178,17 +186,18 @@ $('#cancel-add').addEventListener('click',()=>addDialog.close());
 $('#add-form').addEventListener('submit',event=>{
  event.preventDefault();
  const name=$('#new-name').value.trim(),cuisine=$('#new-cuisine').value;
- if(!name){$('#form-error').textContent='Please enter a restaurant name.';$('#new-name').focus();return;}
- if(!cuisines.includes(cuisine))return;
+ if(!name){$('#form-error').textContent='Please enter a store name.';$('#new-name').focus();return;}
+ const type=editingPlace?.type||section;
+ if(!categoriesFor(type).includes(cuisine))return;
  const photo=photoURL($("#photo-url").value);if($("#photo-url").value.trim()&&!photo){$("#form-error").textContent="Use an HTTPS image link.";return;}
- const entry={photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type:'Restaurant',cuisine,desc:$('#new-description').value.trim()||'Your new restaurant discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
+ const entry={photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
  const builtIn=originals.has(entry.id);
  const fields={name,cuisine,photo,desc:entry.desc,dishes:entry.dishes};
  try{if(builtIn)saveChange(entry.id,fields);else localStorage.setItem('bq-restaurants',JSON.stringify(editingPlace?custom.map(p=>p===editingPlace?entry:p):[...custom,entry]));}
  catch{$('#form-error').textContent='Unable to save. Your browser storage may be full or disabled. Enable storage or free up space and try again.';return;}
  if(editingPlace)Object.assign(editingPlace,builtIn?fields:entry);else{custom.push(entry);places.push(entry);}$('#budget-filter').value='all';$('#diet-filter').value='all';category=cuisine;$('#search').value='';renderFilters();render();addDialog.close();$('#notice').textContent=name+(editingPlace?' updated in ':' added to ')+cuisine+'. Saved on this device.';
  const shortcut=document.createElement('button');
- shortcut.className='filter';shortcut.dataset.change=entry.id;shortcut.textContent='Edit restaurant';
+ shortcut.className='filter';shortcut.dataset.change=entry.id;shortcut.textContent='Edit '+placeLabel(type);
  $('#notice').append(shortcut);
  $('#add-restaurant').scrollIntoView({block:'center',behavior:'instant'});
 });
