@@ -1,7 +1,60 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QxZ — A little discovery, every day</title><meta name="description" content="Explore cuisines, discover sample restaurants and desserts, browse menus, and plan your orders."><link rel="stylesheet" href="style.css?v=discovery-3"></head>
 <body><header><a class="logo" href="#">QxZ<span>✳</span></a><nav aria-label="Main navigation"><button class="nav active" data-section="Restaurant">Restaurant</button><button class="nav" data-section="Dessert">Dessert</button><button class="nav" data-section="Order">Order <span id="order-count">0</span></button></nav><span class="demo">The discovery edition</span></header>
-<main><section class="hero"><div><p class="eyebrow">GOOD FOOD. NEW FAVORITES.</p><h1>A little discovery.<br>A lot to <em>love.</em></h1><p>From comforting bowls to your next sweet treat.<br>Find something that feels like you.</p><a href="#explore" class="primary">Explore the collection</a></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="plate"><span>🍜</span></div><span class="tag tag-one">Made for your cravings</span><span class="tag tag-two">A world of flavor ✦</span><span class="spark">✳</span></div></section>
+<main><section class="hero"><div><p class="eyebrow">GOOD FOOD. NEW FAVORITES.</p><h1>A little discovery.<br>A lot to <em>love.</em></h1><p>From comforting bowls to your next sweet treat.<br>Find something that feels like you.</p><a href="#explore" class="primary">Explore the collection</a></div><div class="hero-art"><div class="orbit" aria-hidden="true"></div><canvas id="ramen" width="760" height="620" aria-label="Rotating ramen bowl. Drag or use left and right keys to turn." tabindex="0">🍜</canvas><button id="spin">Pause rotation</button></div>
+<style>
+#ramen{position:relative;width:100%;height:100%;min-width:0;object-fit:contain;cursor:grab;touch-action:pan-y}#ramen:active{cursor:grabbing}.hero-art{grid-template-columns:minmax(0,1fr);grid-template-rows:100%}#spin{position:absolute;bottom:-22px;background:#fff;color:#294c36;border:1px solid #cad4c5;padding:7px 16px;border-radius:24px;font-size:15px}
+</style>
+<script>
+(()=>{
+const canvas=document.querySelector('#ramen'),ctx=canvas.getContext('2d'),button=document.querySelector('#spin');
+if(!ctx)return;
+ctx.scale(2,2);
+let angle=.25,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,drag=null,last=0,frame,visible=true;
+function oval(x,y,w,h,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
+}
+function draw(){
+ ctx.clearRect(0,0,380,310);
+ oval(190,265,106,15,'#25452615');oval(190,263,78,10,'#25452620');
+ const glaze=ctx.createLinearGradient(60,0,320,0);
+ ['#762f27','#d34b31','#fa7950','#c13a28','#762f27'].forEach((c,i)=>glaze.addColorStop(i/4,c));
+ oval(190,245,56,19,'#4a2821');
+ for(let i=105;i>=0;i--){
+ const radius=128*Math.sqrt(1-.83*(i/105)**2);
+ oval(190,138+i,radius,radius*.47,i===22||i===26?'#ffdf9c':glaze);
+ }
+ oval(190,138,129,62,'#fff5da');oval(190,138,121,55,'#883921');
+ oval(190,140,117,51,'#d9802e');
+ ctx.save();ctx.translate(190,140);ctx.scale(1,.435);ctx.rotate(angle);
+ ctx.lineWidth=5;ctx.lineCap='round';ctx.strokeStyle='#ffcf65';
+ for(let i=0;i<12;i++){
+ ctx.beginPath();
+ for(let j=0;j<=160;j++){
+ const a=j*Math.PI/80,r=15+i*8+5*Math.sin(7*a+i*.6)+3*Math.cos(4*a-i);
+ ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+ }ctx.stroke();
+ }
+ for(let i=0;i<3;i++){oval(-54+i*27,48,26,29,'#99462c');oval(-54+i*27,45,24,26,'#f1a779');oval(-54+i*27,45,16,18,'#b95839');oval(-54+i*27,45,11,13,'#ffc598')}
+ oval(51,-27,37,46,'#fff6de');oval(52,-21,22,25,'#f49615');oval(46,-28,7,5,'#ffd460');
+ for(let i=0;i<29;i++){let x=-45+Math.cos(i*2.4)*Math.sqrt(i)*7,y=-47+Math.sin(i*2.4)*Math.sqrt(i)*6;oval(x,y,9,8,'#247349');oval(x,y,5,4,'#b4d86f')}
+ ctx.restore();
+ for(let i=0;i<2;i++){
+ const x=190+Math.cos(angle+.55+i*.14)*40,y=139+Math.sin(angle+.55+i*.14)*17;
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(190+Math.cos(angle+.55+i*.14)*145,38+Math.sin(angle+.55+i*.14)*62);ctx.strokeStyle='#663323';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#d78f54';ctx.lineWidth=3;ctx.stroke();
+ }
+}
+function tick(now){if(last)angle+=Math.min(now-last,50)*.00045;last=now;draw();frame=requestAnimationFrame(tick)}
+function sync(){cancelAnimationFrame(frame);last=0;button.textContent=playing?'Pause rotation':'Play rotation';draw();if(playing&&visible&&drag===null&&!document.hidden)frame=requestAnimationFrame(tick)}
+button.onclick=()=>{playing=!playing;sync()};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;sync()};
+canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.016;drag=e.clientX;draw()}};
+canvas.onlostpointercapture=()=>{drag=null;sync()};
+canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();angle+=e.key==='ArrowLeft'?-.3:.3;draw()}};
+document.addEventListener('visibilitychange',sync);sync();
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()}).observe(canvas);
+})();
+</script></section>
 <section id="explore"><div class="section-heading"><div><p class="eyebrow">PICK YOUR MOOD</p><h2 id="section-title">Restaurant</h2></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search places or dishes" aria-label="Search places or dishes"></label></div><button id="add-restaurant" class="primary" type="button">+ Add restaurant</button><button id="open-cart" class="filter">Cart <span id="cart-count">0</span></button><p id="notice" role="status"></p><div id="filters" aria-label="Cuisine filters"></div><div id="discovery-controls"><label>Budget<select id="budget-filter"><option value="all">Any price</option><option value="700">Dishes up to $7</option><option value="1000">Dishes up to $10</option><option value="1500">Dishes up to $15</option></select></label><label>Dietary preference<select id="diet-filter"><option value="all">All menus</option><option value="vegetarian">Vegetarian options</option></select></label><label>Sort<select id="sort-places"><option value="default">Featured</option><option value="name">Name A–Z</option><option value="price">Lowest starting price</option></select></label><small>Filters use sample menu data; unpriced additions appear under Any price.</small></div><div class="results-line"><p id="result-count" aria-live="polite"></p><span>Sample places + your additions</span></div><div id="order-panel" hidden></div><div id="cards" class="cards"></div><div id="empty" hidden><h3>No places found</h3><p>Try another search or category. Open a restaurant to browse its menu and add dishes to your cart.</p><button id="reset">Reset filters</button></div></section>
 <section class="banner"><span class="banner-symbol" aria-hidden="true">✳</span><div><h2>Your next favorite is out there.</h2><p>Can't decide? Let a little curiosity choose for you.</p></div><button id="surprise">Surprise me</button></section></main><footer><a class="logo" href="#">QxZ<span>✳</span></a><p>A small collection. Endless possibilities.</p><span>Your additions and orders stay on this device</span></footer>
 <dialog id="details"><button id="close" aria-label="Close details">✕</button><div id="detail-content"></div></dialog><dialog id="add-dialog" aria-labelledby="add-title"><form id="add-form"><h2 id="add-title">Add restaurant</h2><p>Saved only in this browser. Other visitors will not see your additions.</p><label>Restaurant name<input id="new-name" required maxlength="80"></label><label>Cuisine<select id="new-cuisine"><option>Chinese</option><option>Korean</option><option>Japanese</option><option>Thai</option><option>Mexican</option><option>Italian</option><option>Indian</option><option>Vietnamese</option><option>Other</option></select></label><label>Description<textarea id="new-description" maxlength="300" rows="3"></textarea></label><label>Menu dishes (separate with commas)<input id="new-dishes" maxlength="200"></label><p id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit">Add restaurant</button></div></form></dialog><dialog id="cart-dialog" aria-labelledby="cart-title"><button id="close-cart" class="dialog-close" aria-label="Close cart">✕</button><h2 id="cart-title">Your cart</h2><p>Plan an order here. Nothing is sent to a restaurant.</p><div id="cart-items"></div><p id="checkout-summary" class="checkout-summary"></p><label class="order-label">Order name<input id="order-name" maxlength="80" placeholder="Friday dinner"></label><label class="order-label">Notes<textarea id="order-notes" maxlength="1000" placeholder="Preferences or plans"></textarea></label><p id="cart-message" role="status"></p><button id="save-order" class="primary">Save order</button><button id="cancel-edit" class="filter" hidden>Cancel editing</button></dialog><dialog id="dish-dialog" aria-labelledby="dish-title"><form id="dish-form"><h2 id="dish-title">Choose dish</h2><p id="dish-note"></p><div id="dish-options"><label class="order-label">Portion<select id="dish-size"><option value="regular">Regular</option><option value="large">Large (+$3.00)</option></select></label><label class="check-option"><input type="checkbox" id="dish-extra"> Extra topping (+$1.50)</label></div><label class="order-label">Quantity<input id="dish-quantity" type="number" min="1" max="99" value="1" required></label><label class="order-label">Special instructions<textarea id="dish-instructions" maxlength="500" placeholder="For example: sauce on the side"></textarea></label><p id="dish-total"></p><p id="dish-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-dish">Cancel</button><button class="primary" type="submit">Add to cart</button></div></form></dialog><script src="app.js?v=discovery-3"></script></body></html>
