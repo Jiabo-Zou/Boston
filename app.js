@@ -57,7 +57,7 @@ function render(){
  $('#add-restaurant').hidden=isOrder;$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
  $('#result-count').textContent=list.length+' places to explore';$('#empty').hidden=isOrder||list.length>0;
  $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:p.branch?.address?`<small>${escapeHTML(p.branch.address)}</small>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${escapeHTML(p.cityName||p.mood)}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
- $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.every(i=>i.storeOnly)?"Store only":o.items.filter(i=>!i.storeOnly).reduce((n,i)=>n+i.qty,0)+" dish(es)"} · Shared collection</p><ul>${o.items.map(i=>i.storeOnly?`<li>${escapeHTML(i.restaurant)} · Choose dishes later</li>`:`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button><p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Open a menu and choose a store or individual dishes to save your first order.</p></div>';
+ $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.every(i=>i.storeOnly)?"Store only":o.items.filter(i=>!i.storeOnly).reduce((n,i)=>n+i.qty,0)+" dish(es)"} · Shared collection</p><ul>${o.items.map(i=>i.storeOnly?`<li>${escapeHTML(i.restaurant)} · Choose dishes later</li>`:`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button>${hasLetters(o.id)?`<button class="filter" data-letters="${escapeHTML(o.id)}">Dinner invitations</button>`:''}<p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Open a menu and choose a store or individual dishes to save your first order.</p></div>';
 }
 function navigate(next){$('#notice').textContent='';section=next;category='All';$('#search').value='';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.section===section));renderFilters();render();}
 function originalShowDetails(id){const p=places.find(p=>p.id===id);if(!p)return;const menu=menuFor(p);
@@ -85,13 +85,136 @@ $('#cart-items').addEventListener('click',e=>{
  $('#cart-dialog').close();showDetails(Number(btn.dataset.pick));
 });
 function openCart(){if(dialog.open)dialog.close();$('#cart-message').textContent='';renderCart();$('#cart-dialog').showModal();}
+
+// Private checkout data stays outside QSync.
+const contactKey='qxz-private-contacts-v1',letterKey='qxz-private-letters-v1';
+function privateList(key){
+ try{const items=JSON.parse(localStorage.getItem(key));return Array.isArray(items)?items:[]}catch{return []}
+}
+function savePrivate(key,list){
+ try{localStorage.setItem(key,JSON.stringify(list));return true}
+ catch{$('#cart-message').textContent='Browser storage unavailable. Enable storage or skip the invitation.';return false}
+}
+function el(tag,text,cls){
+ const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;
+}
+function action(text,fn){
+ const b=el('button',text,'filter');b.type='button';b.onclick=fn;return b
+}
+function contacts(){
+ const list=privateList(contactKey),box=$('#contactList');box.replaceChildren();
+ if(!list.length)box.append(el('small','No saved contacts yet.'));
+ for(const person of list){
+  const row=el('p',person.name+' · '+person.email);
+  row.append(action('Forget',()=>{
+   if(savePrivate(contactKey,privateList(contactKey).filter(c=>c.email!==person.email)))contacts()
+  }));box.append(row)
+ }
+ for(const picker of document.querySelectorAll('#inviteFields select')){
+  picker.replaceChildren(el('option','Choose saved contact'));
+  picker.options[0].value='';
+  for(const c of list)picker.add(new Option(c.name+' · '+c.email,c.email));
+  picker.hidden=!list.length;
+ }
+}
+function addContact(host=false){
+ const row=el('fieldset'),title=host?'Organizer':'Guest';
+ row.append(el('legend',title));
+ const picker=el('select');picker.setAttribute('aria-label','Choose saved contact');row.append(picker);
+ function field(label,type,length){
+  const l=el('label',label),i=el('input');i.type=type;i.maxLength=length;i.required=true;i.autocomplete='off';l.append(i);row.append(l);return i
+ }
+ const name=field('Name','text',60),email=field('Email address','email',160);
+  name.oninput=email.onchange=()=>{picker.value=''};
+ picker.onchange=()=>{
+  const c=privateList(contactKey).find(p=>p.email===picker.value);
+  name.value=c?.name||'';email.value=c?.email||'';
+ };
+ if(!host&&$('#guestContacts').children.length)row.append(action('Remove',()=>row.remove()));
+ $(host?'#hostContact':'#guestContacts').append(row);contacts();
+}
+function clearInvite(){
+ $('#inviteOn').checked=false;$('#inviteFields').hidden=true;
+ $('#rememberPeople').checked=false;$('#inviteTime').value='';$('#invitePlace').value='';
+ $('#guestContacts').replaceChildren();$('#hostContact').replaceChildren();$('#addressBook').open=false;
+}
+$('#inviteOn').onchange=()=>{
+ $('#inviteFields').hidden=!$('#inviteOn').checked;
+ if(!$('#inviteOn').checked||$('#hostContact').children.length)return;
+ addContact(true);addContact();
+ const item=cart[0],p=places.find(p=>p.id===item?.placeId);
+ $('#invitePlace').value=[item?.restaurant,p?.address||p?.branch?.address].filter(Boolean).join(', ').slice(0,190);
+};
+$('#moreGuest').onclick=()=>addContact();
+$('#addressBook').ontoggle=()=>{if($('#addressBook').open)contacts()};
+function prepareInvite(id){
+ const people=[],seen=new Set();
+ for(const row of document.querySelectorAll('#inviteFields fieldset')){
+  const n=row.querySelector('[type=text]'),e=row.querySelector('[type=email]');
+  n.value=n.value.trim();e.value=e.value.trim();
+  e.setCustomValidity(seen.has(e.value.toLowerCase())?'Use a different email for each person.':'');
+  e.oninput=()=>e.setCustomValidity('');
+  if(!n.reportValidity()||!e.reportValidity())return;
+  seen.add(e.value.toLowerCase());people.push({name:n.value,email:e.value})
+ }
+ const time=$('#inviteTime'),place=$('#invitePlace');
+ time.required=place.required=true;place.value=place.value.trim();
+ if(!time.reportValidity()||!place.reportValidity())return;
+ const [host,...guests]=people;
+ return {id,stamp:crypto.randomUUID(),host,guests,time:time.value,place:place.value,zh:document.documentElement.lang.startsWith('zh'),remember:$('#rememberPeople').checked}
+}
+function saveInvite(data){
+ const {host,guests,remember,...rest}=data;
+ if(remember){
+  const list=new Map(privateList(contactKey).map(c=>[c.email.toLowerCase(),c]));
+  rest.contactIds=[host,...guests].map(c=>{
+   const key=c.email.toLowerCase(),uid=list.get(key)?.uid||crypto.randomUUID();
+   list.set(key,{...c,uid});return uid
+  });
+  if(!savePrivate(contactKey,[...list.values()]))return false;
+ }
+ return savePrivate(letterKey,[{...rest,host:host.name,guests:guests.map(c=>c.name)},...privateList(letterKey)])
+}
+function hasLetters(id){return privateList(letterKey).some(r=>r.id===id)}
+function showLetters(id,current){
+ const box=$('#letterList');box.replaceChildren();
+ for(const r of privateList(letterKey).filter(r=>r.id===id)){
+  const card=el('article');box.append(card);
+  card.append(el('strong',r.place),el('p',r.time.replace('T',' ')));
+  const people=current?.stamp===r.stamp?[current.host,...current.guests]:(r.contactIds||[]).map(uid=>privateList(contactKey).find(c=>c.uid===uid));
+  [r.host,...r.guests].forEach((name,i)=>{
+   const line=el('p',name);card.append(line);
+   const data=[r.host,i?name:r.guests.join(', '),r.time,r.place,r.zh,!i];
+   const url=new URL('letter.html',location.href).href+'#'+encodeURIComponent(JSON.stringify(data));
+   const view=el('a',i?'Guest letter':'Organizer copy','filter');
+   view.target='_blank';view.rel='noopener noreferrer';view.href=url;line.append(view);
+   const subject=r.zh?(i?'晚餐邀请':'晚餐安排'):(i?'Dinner invitation':'Your dinner plans');
+   const message=r.zh?(i?name+'，'+r.host+' 邀请你共进晚餐。':'你为以下来宾准备了晚餐邀请：'+data[1]):(i?'Dear '+name+', '+r.host+' invites you to dinner.':'Your invitation for '+data[1]+' is ready.');
+   const draft=el('a','Open email draft','primary');
+   draft.href='mailto:'+encodeURIComponent(people[i]?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message+'\r\n'+r.time.replace('T',' ')+' · '+r.place+'\r\n\r\n'+url);
+   line.append(draft,action('Copy link',async()=>{try{await navigator.clipboard.writeText(url);$('#letterNotice').textContent='Link copied'}catch{prompt('Copy link',url)}}))
+  });
+  card.append(action('Delete local copy',()=>{
+   if(!confirm('Delete this letter from this browser?'))return;
+   if(savePrivate(letterKey,privateList(letterKey).filter(x=>x.stamp!==r.stamp))){card.remove();render();if(!box.querySelector('article'))$('#letters').close()}
+  }))
+ }
+ const note=el('small');note.id='letterNotice';note.role='status';box.append(note);$('#letters').showModal()
+}
+$('#order-panel').addEventListener('click',e=>{const a=e.target.closest('[data-letters]');if(a)showLetters(a.dataset.letters)});
+
 function saveOrder(){
  if(!cart.length)return false;
  const now=new Date().toISOString(),id=editingId||crypto.randomUUID(),existing=orders.find(o=>o.id===id);
+ const invitation=$('#inviteOn').checked?prepareInvite(id):null;
+ if($('#inviteOn').checked&&(!invitation||!saveInvite(invitation)))return false;
  const order={id,name:orderName.trim()||(cart.length===1&&cart[0].storeOnly?cart[0].restaurant:'Order '+new Date().toLocaleDateString()),notes:orderNotes.trim(),items:cart.map(i=>({...i})),createdAt:existing?.createdAt||now,updatedAt:now};
  const next=editingId?orders.map(o=>o.id===id?order:o):[order,...orders];
- if(!persist({orders:next,cart:[],editingId:null,orderName:'',orderNotes:''}))return false;
- orders=next;cart=[];editingId=null;orderName='';orderNotes='';$('#cart-dialog').close();navigate('Order');$('#notice').textContent='Order added to the shared collection. You can open and edit it here.';return true;
+ if(!persist({orders:next,cart:[],editingId:null,orderName:'',orderNotes:''})){
+  if(invitation)savePrivate(letterKey,privateList(letterKey).filter(r=>r.stamp!==invitation.stamp));
+  return false;
+ }
+ orders=next;cart=[];editingId=null;orderName='';orderNotes='';$('#cart-dialog').close();navigate('Order');$('#notice').textContent='Order added to the shared collection. You can open and edit it here.';clearInvite();if(invitation)showLetters(id,invitation);return true;
 }
 function editOrder(id){
  const order=orders.find(o=>o.id===id);if(!order)return;
@@ -108,7 +231,7 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-view]')
 $('#detail-content').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)configureDish(Number(b.dataset.add),Number(b.dataset.dish));if(e.target.closest('#menu-cart'))openCart();});
 $('#order-panel').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editOrder(b.dataset.edit);});
 $('#close').addEventListener('click',()=>dialog.close());
-$('#open-cart').addEventListener('click',openCart);$('#close-cart').addEventListener('click',()=>$('#cart-dialog').close());
+$('#open-cart').addEventListener('click',openCart);$('#cart-dialog').addEventListener('close',clearInvite);$('#close-cart').addEventListener('click',()=>$('#cart-dialog').close());
 $('#cart-items').addEventListener('click',e=>{const b=e.target.closest('[data-qty],[data-remove]');if(!b)return;const next=cart.map(i=>({...i})),idx=Number(b.dataset.qty??b.dataset.remove);if(!next[idx])return;
  const item=next[idx],removing=b.dataset.remove!==undefined||(item.qty===1&&b.dataset.delta==='-1');
  if(removing&&!confirm('Remove “'+(item.storeOnly?item.restaurant:item.dish)+'” from the shared cart?'))return;

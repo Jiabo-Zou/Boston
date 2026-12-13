@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>QxZ · Dinner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:30px 0;background:radial-gradient(ellipse at top,#fffdf3,#ede5d6);color:#493b31;font:18px/1.5 Georgia,serif}
+main{width:min(90vw,410px);text-align:center;position:relative}
+button{font:inherit;cursor:pointer;color:inherit}
+#seal{position:relative;width:100%;aspect-ratio:1.55;display:block;border:0;border-radius:8px;background:#c8a37c;box-shadow:0 22px 50px #55311c35;perspective:900px}
+#seal:before,#seal:after{content:'';position:absolute;inset:0;background:#f1daba;clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+#seal:after{clip-path:polygon(0 0,100% 0,50% 64%);background:linear-gradient(#ffeccb,#deb98c);transform-origin:top;transition:transform .75s}
+#seal span{position:absolute;z-index:2;top:53%;left:50%;transform:translate(-50%,-50%);background:#a13a2a;color:#ffe2cd;border:4px double #cf7552;box-shadow:0 3px 6px #44221155;border-radius:50%;width:58px;line-height:50px;font-size:28px;transition:opacity .3s}
+#seal b{position:absolute;z-index:1;bottom:8%;left:5%;width:90%;font:italic 22px Georgia;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.open #seal:after{transform:rotateX(175deg)}.open #seal span,.open #hint{opacity:0}.open #seal{transition:opacity .5s .85s;opacity:0}
+article{background:#fffdf6;padding:32px clamp(20px,6vw,44px);border:1px solid #d9c8ad;outline:1px solid #dfd1b4;outline-offset:-10px;box-shadow:0 16px 55px #56382621;overflow-wrap:anywhere;animation:rise 1s both}
+h1,footer{font:italic 27px/1.25 Georgia;color:#913f2e}small{letter-spacing:.18em;color:#7b7050}time{display:block;color:#365540;font-weight:bold}article p,article footer{animation:ink 1s .65s both}#again{border:none;background:none;text-decoration:underline;font-size:15px;margin-top:20px}
+@keyframes rise{from{opacity:0;transform:translateY(100px) scale(.84)}}@keyframes ink{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*,:after{animation:none!important;transition:none!important}}
+</style></head><body><main><div id="envelope"><button id="seal"><span>♥</span><b></b></button><p id="hint">Tap to open</p></div><article hidden><small>QxZ · ♡</small><h1></h1><p id="message"></p><time></time><p id="where"></p><p id="end"></p><footer></footer></article><button id="again" hidden>Replay</button></main>
+<script>
+const $=x=>document.querySelector(x);
+try{
+ const [host,guest,date,place,zh,own]=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+ if(![host,guest,date,place].every(v=>typeof v==='string'&&v.trim()))throw Error();
+ const locale=zh?'zh-CN':'en';document.documentElement.lang=locale;
+ const who=own?host:guest;
+ $('b').textContent=who;$('#hint').textContent=zh?'轻触打开':'Tap to open';
+ $('#seal').setAttribute('aria-label',$('#hint').textContent);
+ $('h1').textContent=zh?'亲爱的'+who+'：':'Dear '+who+',';
+ $('#message').textContent=zh?(own?'你的晚餐来宾：'+guest:'想邀请你一起吃顿晚餐。'):(own?'Your dinner plans with '+guest:'Please join me for dinner.');
+ $('time').textContent=new Intl.DateTimeFormat(locale,{dateStyle:'full',timeStyle:'short'}).format(new Date(date));
+ $('#where').textContent=place;
+ $('#end').textContent=zh?(own?'愿你们共度美好时光。':'期待与你相见！'):(own?'Have a wonderful evening together.':'I hope to see you then.');
+ $('footer').textContent=own?'QxZ':host;
+ $('#again').textContent=zh?'重播':'Replay';
+ $('#seal').onclick=()=>{document.body.classList.add('open');$('#seal').disabled=true;setTimeout(()=>{$('#envelope').hidden=true;$('article').hidden=$('#again').hidden=false;$('#again').focus({preventScroll:true})},matchMedia('(prefers-reduced-motion:reduce)').matches?0:1100)};
+ $('#again').onclick=()=>{document.body.classList.remove('open');$('article').hidden=$('#again').hidden=true;$('#envelope').hidden=$('#seal').disabled=false;$('#seal').focus()};
+}catch{document.querySelector('main').textContent='This invitation link is incomplete. Please ask the organizer for a new link.'}
+</script></body></html>
