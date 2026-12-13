@@ -44,7 +44,7 @@ reloadOrders();
 let section='Restaurant',category='All';
 function persist(next={}){const value={orders,cart,orderName,orderNotes,editingId,...next};try{QSync.setItem('bq-orders-v1',JSON.stringify(value));return true;}catch{$('#notice').textContent=$('#cart-message').textContent='Could not save changes. Check the public sync status and try again.';return false;}}
 function candidates(){return places.filter(p=>p.type===section&&Travel.matches(p));}
-function baseFiltered(){const q=$('#search').value.trim().toLowerCase();return candidates().filter(p=>(category==='All'||p.cuisine===category)&&[p.name,p.cuisine,p.desc,p.dishes,p.area,p.address].join(' ').toLowerCase().includes(q));}
+function baseFiltered(){const q=$('#search').value.trim().toLowerCase();return candidates().filter(p=>(category==='All'||p.cuisine===category)&&[p.name,p.cuisine,p.desc,p.dishes,p.area,p.address,p.branch?.address].join(' ').toLowerCase().includes(q));}
 function renderFilters(){const cats=['All',...new Set(section==='Restaurant'?cuisines:candidates().map(p=>p.cuisine))];if(!cats.includes(category))category='All';$('#filters').innerHTML=cats.map(c=>`<button class="filter ${category===c?'active':''}" aria-pressed="${category===c}" data-category="${c}">${c==='All'?'All categories':c}</button>`).join('');}
 function render(){
  $('#cityBar').style.display=['Restaurant','Dessert'].includes(section)?'flex':'none';
@@ -55,7 +55,7 @@ function render(){
  $('#section-title').textContent=section;$('#order-count').textContent=orders.length;$('#cart-count').textContent=cart.reduce((n,i)=>n+i.qty,0);
  $('#add-restaurant').hidden=isOrder;$('#filters').hidden=isOrder;$('#discovery-controls').hidden=isOrder;$('.search').hidden=isOrder;$('.results-line').hidden=isOrder;$('#cards').hidden=isOrder;$('#order-panel').hidden=!isOrder;$('.banner').hidden=isOrder;
  $('#result-count').textContent=list.length+' places to explore';$('#empty').hidden=isOrder||list.length>0;
- $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${escapeHTML(p.cityName||p.mood)}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
+ $('#cards').innerHTML=list.map(p=>`<article class="card"><button class="place-open" data-view="${p.id}" aria-label="View menu for ${escapeHTML(p.name)}"><div class="card-art" style="--tint:${p.color}">${storeImage(p)}</div><div class="card-body"><span class="category">${p.cuisine}</span><h3>${escapeHTML(p.name)}</h3>${p.address?`<strong>Est. ${p.range} per person</strong>`:p.branch?.address?`<small>${escapeHTML(p.branch.address)}</small>`:""}<p>${escapeHTML(p.desc)}</p><div class="card-bottom"><span>${escapeHTML(p.cityName||p.mood)}</span><span class="view">View menu</span></div></div></button>${managePlace(p)}</article>`).join('');
  $('#order-panel').innerHTML=orders.length?orders.map(o=>`<article class="order-card"><h3>${escapeHTML(o.name)}</h3><p>${o.items.every(i=>i.storeOnly)?"Store only":o.items.filter(i=>!i.storeOnly).reduce((n,i)=>n+i.qty,0)+" dish(es)"} · Shared collection</p><ul>${o.items.map(i=>i.storeOnly?`<li>${escapeHTML(i.restaurant)} · Choose dishes later</li>`:`<li>${i.qty} × ${escapeHTML(i.dish)} <small>— ${escapeHTML(i.restaurant)}</small>${i.options?`<small> · ${escapeHTML(i.options)}</small>`:''}${i.instructions?`<small> · ${escapeHTML(i.instructions)}</small>`:''}</li>`).join('')}</ul>${o.notes?`<p>Notes: ${escapeHTML(o.notes)}</p>`:''}<button class="filter" data-edit="${escapeHTML(o.id)}">Open & edit</button><button class="filter" data-reorder="${escapeHTML(o.id)}">Order again</button><button class="filter" data-delete-order="${escapeHTML(o.id)}">Delete</button><p>${summary(o.items)}</p></article>`).join(''):'<div class="order-card"><h3>No orders yet</h3><p>Open a menu and choose a store or individual dishes to save your first order.</p></div>';
 }
 function navigate(next){$('#notice').textContent='';section=next;category='All';$('#search').value='';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.section===section));renderFilters();render();}
@@ -128,7 +128,7 @@ function saveChange(id,value){
 function reloadCatalog(){
  places.splice(0,places.length,...Array.from(originals.values(),p=>({...p})));
  custom=[];
- try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,cityKey:typeof p.cityKey==='string'?p.cityKey:'Boston',cityName:typeof p.cityName==='string'?p.cityName:'Boston',name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
+ try{const data=JSON.parse(QSync.getItem('bq-restaurants')||'[]');if(Array.isArray(data)){custom=data.filter(p=>p&&Number.isSafeInteger(p.id)&&p.id>9&&typeof p.name==='string'&&p.name.trim()&&categoriesFor(p.type).includes(p.cuisine)&&typeof p.desc==='string'&&typeof p.dishes==='string').map(p=>({id:p.id,branch:cleanBranch(p.branch),area:cleanBranch(p.branch)?.area||'',cityKey:typeof p.cityKey==='string'?p.cityKey:'Boston',cityName:typeof p.cityName==='string'?p.cityName:'Boston',name:p.name.slice(0,80),type:p.type==='Dessert'?'Dessert':'Restaurant',cuisine:p.cuisine,desc:p.desc.slice(0,300),photo:photoURL(p.photo),dishes:p.dishes.slice(0,200),emoji:p.type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true}));places.push(...custom);}}catch{}
 
 
  changes=read(changesKey,{});
@@ -160,7 +160,7 @@ function openEditor(p){
  $('#new-description').value=p?.desc||'';
  $('#photo-url').value=p?.photo||'';
  $('#new-dishes').value=p?.dishes==='No dishes added yet.'?'':p?.dishes||'';
- addDialog.showModal();$('#new-name').focus();
+ resetBranch(p);addDialog.showModal();$('#new-name').focus();
 }
 const mineDialog=$('#mine-dialog');
 function listMine(){
@@ -207,7 +207,9 @@ $('#add-form').addEventListener('submit',event=>{
  const type=editingPlace?.type||section;
  if(!categoriesFor(type).includes(cuisine))return;
  const photo=photoURL($("#photo-url").value);if($("#photo-url").value.trim()&&!photo){$("#form-error").textContent="Use an HTTPS image link.";return;}
- const entry={cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
+ const branch=readBranch();
+ if($('#branchMenu').value.trim()&&!branch.menu){$('#form-error').textContent='Use an HTTPS menu link.';$('#branchExtras').open=true;return}
+ const entry={branch,area:branch.area,cityKey:editingPlace?(editingPlace.cityKey||'Boston'):Travel.city.key,cityName:editingPlace?(editingPlace.cityName||'Boston'):Travel.city.name,photo,id:editingPlace?.id??Math.max(Date.now(),...places.map(p=>p.id+1)),name,type,cuisine,desc:$('#new-description').value.trim()||'Your new discovery.',dishes:$('#new-dishes').value.trim()||'No dishes added yet.',emoji:type==='Dessert'?'🍰':'🍽️',color:'#e4ebdd',mood:'Added by you',custom:true};
  const builtIn=originals.has(entry.id);
  const fields={name,cuisine,photo,desc:entry.desc,dishes:entry.dishes};
  try{if(builtIn)saveChange(entry.id,fields);else QSync.setItem('bq-restaurants',JSON.stringify(editingPlace?custom.map(p=>p===editingPlace?entry:p):[...custom,entry]));}
@@ -246,7 +248,7 @@ function summary(items){items=items.filter(i=>!i.storeOnly);if(!items.length)ret
 function renderCart(){baseRenderCart();$('#checkout-summary').textContent=summary(cart)+'. No payment, tax, or delivery charges are collected.';}
 function showDetails(id){const p=places.find(p=>p.id===id);if(!p)return;
  const menu=menuFor(p),groups=[...new Set(menu.map((_,i)=>menuInfo(p,i).group))];
- $('#detail-content').innerHTML=`<div class="menu-picture">${storeImage(p,true)}</div><p class="eyebrow">${p.cuisine} · ${p.type}</p><h2 id="menu-title">${escapeHTML(p.name)}</h2><p>${escapeHTML(p.desc)}</p><button class="primary" data-store="${p.id}">Choose store only</button><p>Save your order now and pick dishes later.</p>${managePlace(p)}<p class="sample-note">${p.address?`<strong>${p.area} · Est. ${p.range} per person</strong><br>${p.address}<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+" "+p.address)}">Map</a> · <a style="text-decoration:underline" target="_blank" rel="noopener" href="${p.url}">${p.source}</a>${p.id===110?`<br>Inman Square · 243 Hampshire St, Cambridge, MA<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Moona+243+Hampshire+St+Cambridge+MA">Map</a> · <a style="text-decoration:underline" href="https://www.opentable.com/r/moona-cambridge-inman-square" target="_blank" rel="noopener">Inman Square menu</a>`:""}<br>Selected dishes only. Listed prices may change or differ from dine-in.`:p.custom?'Your menu. Prices have not been provided.':'Sample menu and prices. Vegetarian labels describe this fictional menu only.'}</p><label class="order-label">Search this menu<input id="menu-search" type="search" placeholder="Find a dish"></label><div id="menu-groups">${groups.map(g=>`<section class="menu-group"><h3>${g}</h3>${menu.map((dish,i)=>({dish,i,info:menuInfo(p,i)})).filter(x=>x.info.group===g).map(x=>`<div class="menu-row" data-menu-name="${escapeHTML(x.dish.toLowerCase())}"><div><strong>${escapeHTML(x.dish)}</strong><small>${Number.isInteger(x.info.cents)?money(x.info.cents):'Price not provided'}${x.info.vegetarian?' · Vegetarian':''}</small></div><button class="filter" data-add="${id}" data-dish="${x.i}">Choose dish</button></div>`).join('')}</section>`).join('')}</div><p id="menu-empty" hidden>No dishes match your search.</p>${!menu.length?'<p>No menu dishes yet.</p>':''}<p id="menu-message" role="status"></p><button class="primary" id="menu-cart">View cart</button>`;
+ $('#detail-content').innerHTML=`<div class="menu-picture">${storeImage(p,true)}</div><p class="eyebrow">${p.cuisine} · ${p.type}</p><h2 id="menu-title">${escapeHTML(p.name)}</h2><p>${escapeHTML(p.desc)}</p><button class="primary" data-store="${p.id}">Choose store only</button><p>Save your order now and pick dishes later.</p>${managePlace(p)}<p class="sample-note">${p.address?`<strong>${p.area} · Est. ${p.range} per person</strong><br>${p.address}<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+" "+p.address)}">Map</a> · <a style="text-decoration:underline" target="_blank" rel="noopener" href="${p.url}">${p.source}</a>${p.id===110?`<br>Inman Square · 243 Hampshire St, Cambridge, MA<br><a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Moona+243+Hampshire+St+Cambridge+MA">Map</a> · <a style="text-decoration:underline" href="https://www.opentable.com/r/moona-cambridge-inman-square" target="_blank" rel="noopener">Inman Square menu</a>`:""}<br>Selected dishes only. Listed prices may change or differ from dine-in.`:p.custom?branchCard(p.branch,p.name,p.cityName):'Sample menu and prices. Vegetarian labels describe this fictional menu only.'}</p><label class="order-label">Search this menu<input id="menu-search" type="search" placeholder="Find a dish"></label><div id="menu-groups">${groups.map(g=>`<section class="menu-group"><h3>${g}</h3>${menu.map((dish,i)=>({dish,i,info:menuInfo(p,i)})).filter(x=>x.info.group===g).map(x=>`<div class="menu-row" data-menu-name="${escapeHTML(x.dish.toLowerCase())}"><div><strong>${escapeHTML(x.dish)}</strong><small>${Number.isInteger(x.info.cents)?money(x.info.cents):'Price not provided'}${x.info.vegetarian?' · Vegetarian':''}</small></div><button class="filter" data-add="${id}" data-dish="${x.i}">Choose dish</button></div>`).join('')}</section>`).join('')}</div><p id="menu-empty" hidden>No dishes match your search.</p>${!menu.length?'<p>No menu dishes yet.</p>':''}<p id="menu-message" role="status"></p><button class="primary" id="menu-cart">View cart</button>`;
  dialog.setAttribute('aria-labelledby','menu-title');dialog.showModal();
  $('#menu-search').addEventListener('input',()=>{const q=$('#menu-search').value.toLowerCase().trim();let count=0;document.querySelectorAll('[data-menu-name]').forEach(row=>{row.hidden=!row.dataset.menuName.includes(q);if(!row.hidden)count++;});document.querySelectorAll('.menu-group').forEach(group=>{group.hidden=![...group.querySelectorAll('.menu-row')].some(row=>!row.hidden);});$('#menu-empty').hidden=count>0;});
 }
@@ -275,12 +277,119 @@ $('#order-panel').addEventListener('click',e=>{
 });
 renderFilters();render();
 
+const knownBrands=[["tattebakery.com","https://tattebakery.com/menu/","https://storyblok.pleinaircdn.com/f/320617/822x820/241572d978/salmon-with-mixed-vegetable-lunch-bowl.jpg/m/800x0/filters:format(webp)","Shakshuka · Ham and cheese croissant","Bakery"],["flourbakery.com","https://www.flourbakery.com/menu","https://cdn.sanity.io/images/38f3s2bw/production/5ec082490e59b0763aa0679d7965c6ce32ea117e-1920x1080.jpg?w=1170&q=75&fit=clip&auto=format","Avocado toast · Almond croissant · Sticky sticky bun","Bakery"],["mikespastry.com","https://www.mikespastry.com/","","Cannoli","Bakery"],["sweetgreen.com","https://www.sweetgreen.com/menu","https://images.ctfassets.net/eum7w7yri3zr/7wCWCkIRynMhnMygOJATnl/4732973d3a84725a8520a80b80755c9a/Chicky_Chicky_Parm_Parm.png?w=600&fm=avif&q=75","Harvest Bowl · Chicken Pesto Parm · Chicky Chicky Parm Parm","Other"]];
+let selectedBranch={},branchSeq=0,autoValues={};
+function cleanBranch(b={}){
+ const val=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
+ const coords=Array.isArray(b?.coords)&&b.coords.length===2&&b.coords.every(Number.isFinite)?b.coords:null;
+ return {address:val(b?.address,220),area:val(b?.area,75),coords,website:photoURL(b?.website),menu:photoURL(b?.menu),price:val(b?.price,34),note:val(b?.note,120)}
+}
+function readBranch(){
+ return cleanBranch({...selectedBranch,address:$('#branchAddr').value,price:$('#branchPrice').value,menu:$('#branchMenu').value})
+}
+function branchCard(b,name,city){
+ const data=cleanBranch(b),query=data.coords?data.coords.slice().reverse().join(','):name+' '+(data.address||city||'');
+ const link=(url,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(url)+'">'+title+'</a>';
+ const map=link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query),'Map');
+ const urls=[map];
+ if(data.menu)urls.push(link(data.menu,'Menu'));
+ if(data.website&&data.website!==data.menu)urls.push(link(data.website,'Website'));
+ if(!data.menu)urls.push(link('https://www.google.com/search?q='+encodeURIComponent(name+' '+(data.address||city||'')+' menu'),'Search for menu'));
+ return '<strong>'+escapeHTML(data.area||city||'Store')+(data.price?' · Est. '+escapeHTML(data.price)+' per person':'')+'</strong><br>'+
+ (data.address?escapeHTML(data.address)+'<br>':'')+urls.join(' · ')+'<br>'+escapeHTML(data.note||'Check current prices and availability with the store.')
+}
+function previewBranch(msg){
+ const b=readBranch();
+ $('#branchPreview').hidden=false;
+ $('#branchLinks').innerHTML=branchCard(b,$('#new-name').value,Travel.city.name);
+ if(msg!==undefined)$('#branchStatus').textContent=msg;
+ if(!$('#photo-url').value){
+  const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Search photos';
+  a.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent($('#new-name').value+' '+b.address+' '+Travel.city.name);
+  $('#branchLinks').append(document.createElement('br'),a)
+ }
+ const pic=$('#branchImg'),url=photoURL($('#photo-url').value);
+ pic.hidden=true;pic.referrerPolicy='no-referrer';
+ pic.onload=()=>pic.hidden=false;pic.onerror=()=>{pic.hidden=true;$('#branchStatus').textContent+=' Image unavailable.'};
+ if(url){if(pic.src===url&&pic.naturalWidth)pic.hidden=false;else pic.src=url}
+ else pic.removeAttribute('src')
+}
+function lookupBusy(busy){
+ $('#add-form [type=submit]').disabled=busy;
+ $('#add-form').setAttribute('aria-busy',String(busy))
+}
+function resetBranch(p){
+ lookupBusy(false);
+ branchSeq++;autoValues={};selectedBranch=cleanBranch(p?.branch);
+ $('#branchFields').hidden=$('#branchExtras').hidden=!!p&&!p.custom;
+ $('#branchExtras').open=false;
+ $('#branchAddr').value=selectedBranch.address;
+ $('#branchPrice').value=selectedBranch.price;
+ $('#branchMenu').value=selectedBranch.menu;
+ $('#branchPreview').hidden=true;
+ if(p?.custom)previewBranch('')
+}
+function fillField(id,value){
+ const el=$(id);if(!value||el.value.trim()&&el.value!==autoValues[id])return;
+ el.value=value;autoValues[id]=value;
+}
+function invalidateBranch(){
+ lookupBusy(false);
+ branchSeq++;
+ for(const [key,value] of Object.entries(autoValues))if($(key).value===value)$(key).value='';
+ autoValues={};selectedBranch={};$('#branchPreview').hidden=true
+}
+async function chooseBranch(p,address){
+ const seq=++branchSeq;
+ clearSuggestions();
+ $('#new-name').value=p.name.slice(0,80);
+ $('#branchAddr').value=address.slice(0,220);
+ autoValues['#branchAddr']=$('#branchAddr').value;
+ selectedBranch={area:p.district||p.locality||p.city||Travel.city.name,coords:p.coords};
+ const neat=s=>s.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'');
+ const match=[...originals.values()].find(x=>x.address&&Travel.city.key==='Boston'&&neat(x.name)===neat(p.name)&&p.street&&neat(x.address).includes(neat(p.street).slice(0,6))&&p.housenumber&&x.address.startsWith(p.housenumber.split(/\D/)[0]));
+ const duplicate=places.some(x=>x!==editingPlace&&x.type===section&&((match&&match.id===x.id)||(x.branch?.address===address&&x.name===p.name)));
+ const warning=duplicate?'Already listed at this address. ':'';
+ lookupBusy(true);
+ previewBranch(warning+'Checking the listing and linked menu…');
+ const ref=({N:'node',W:'way',R:'relation'})[p.osm_type]+'/'+p.osm_id;
+ let info={};
+ try{
+  const r=await fetch('https://qxz-boston-shared.safesole256.chatgpt.site/venue?id='+ref,{signal:AbortSignal.timeout(11000)});
+  if(r.ok)info=await r.json()
+ }catch{}
+ if(seq!==branchSeq||!$('#add-dialog').open)return;
+ lookupBusy(false);
+ const site=photoURL(info.website),host=site?new URL(site).hostname.replace(/^www\./,''):'';
+ const brand=knownBrands.find(([domain])=>host===domain||host.endsWith('.'+domain));
+ const photo=photoURL(match&&storePhotos[match.id-101]||info.photo||brand?.[2]);
+ const dishes=match?.dishes||info.items?.join(' · ')||brand?.[3]||'';
+ const menu=photoURL(match?.url||info.menu||(brand?.[1]!==site?brand?.[1]:''));
+ selectedBranch.website=site;
+ selectedBranch.note=brand?'Brand highlights. Items may vary by location.':'Confirm availability and prices with the store.';
+ const hint=match?.cuisine||categoriesFor(section).find(c=>info.cuisine?.toLowerCase().split(';').includes(c.toLowerCase()))||
+ (section==='Dessert'?brand?.[4]||({bakery:'Bakery',ice_cream:'Ice cream',cafe:'Café',pastry:'Bakery',coffee:'Café'})[p.osm_value]:null);
+ if(!editingPlace&&category==='All'&&$('#new-cuisine').value===categoriesFor(section)[0])$('#new-cuisine').value=hint||'Other';
+ fillField('#photo-url',photo);
+ fillField('#new-description',match?.desc||'');
+ fillField('#new-dishes',dishes.slice(0,200).replace(/ · [^·]*$/,s=>dishes.length>200?'':s));
+ fillField('#branchMenu',menu);
+ if(match?.range)fillField('#branchPrice',/^[0-9]/.test(match.range)?'$'+match.range:match.range);
+ previewBranch(warning+[photo?'Photo found.':'No photo found.',dishes?'Review the dishes below.':menu?'Open Menu for current items.':'No published dishes found. Add dishes manually or save the store only.'].join(' '))
+}
+for(const id of ['#branchPrice','#branchMenu','#photo-url'])$(id).addEventListener('change',()=>previewBranch());
+$('#add-dialog').addEventListener('close',()=>branchSeq++);
+
 let searchTimer,lookup;
 function clearSuggestions(){
  clearTimeout(searchTimer);lookup?.abort();$('#matches').replaceChildren()
 }
-$('#new-name').addEventListener('input',()=>{
+function findBranches(e){
  clearSuggestions();
+ if($('#branchFields').hidden)return;
+ if(e.target.id==='new-name'&&editingPlace&&!autoValues['#branchAddr'])return;
+ invalidateBranch();
+ const loc=$('#branchAddr').value.trim();
  const q=$('#new-name').value.trim(),box=$('#matches');
  if(q.length<(Travel.city.code==='CN'?2:3))return;
  box.textContent='Looking near '+Travel.city.name+'…';
@@ -294,33 +403,26 @@ $('#new-name').addEventListener('input',()=>{
    if(lookup!==task||!$('#add-dialog').open||$('#new-name').value.trim()!==q)return;
    const dessert=section==='Dessert';
    const tags=dessert?['bakery','cafe','ice_cream','pastry','confectionery','chocolate','tea','coffee','dessert','restaurant','fast_food']:['restaurant','fast_food','food_court','cafe','bar','pub','bakery','deli','pizza','biergarten'];
-   const hits=data.features.map(x=>x.properties).filter(p=>p.name&&tags.includes(p.osm_value));
+   const hits=data.features.map(x=>({...x.properties,coords:x.geometry.coordinates})).filter(p=>p.name&&tags.includes(p.osm_value));
    if(dessert)hits.sort((a,b)=>Number(tags.indexOf(a.osm_value)>8)-Number(tags.indexOf(b.osm_value)>8));
    box.replaceChildren();
    const seen=new Set();
    for(const p of hits){
-    const location=[[p.housenumber,p.street].filter(Boolean).join(' '),p.city||p.district||p.locality,p.state].filter(Boolean).join(', ');
-    if(seen.has(p.name+location))continue;
+    const location=[[p.housenumber,p.street].filter(Boolean).join(' '),p.district||p.locality,p.city,p.state].filter(Boolean).join(', ');
+    if(loc&&!location.toLowerCase().includes(loc.toLowerCase()))continue;
+    if(seen.has(p.name+location)&&p.housenumber)continue;
     seen.add(p.name+location);
     const button=document.createElement('button'),label=document.createElement('strong'),detail=document.createElement('small');
-    button.type='button';label.textContent=p.name;detail.textContent=location||p.osm_value;
+    button.type='button';label.textContent=p.name;detail.textContent=(location||p.osm_value)+(!p.street?' · '+p.coords[1].toFixed(4)+', '+p.coords[0].toFixed(4):'');
     button.append(label,detail);
-    button.onclick=()=>{
-     $('#new-name').value=p.name.slice(0,80);
-     if(location&&!$('#new-description').value.trim())$('#new-description').value=location.slice(0,300);
-     const match=places.find(x=>x.type===section&&(x.cityKey||'Boston')===Travel.city.key&&x.name.toLowerCase()===p.name.toLowerCase());
-     const hint=match?.cuisine||(dessert?({bakery:'Bakery',ice_cream:'Ice cream',cafe:'Café',pastry:'Bakery',coffee:'Café'})[p.osm_value]:null);
-     if(hint)$('#new-cuisine').value=hint;
-     else if(!editingPlace&&category==='All')$('#new-cuisine').value='Other';
-     clearSuggestions();
-     if(match&&match!==editingPlace)box.textContent='This name is already listed. Check the address before adding a second location.';
-     $('#new-cuisine').focus()
-    };
-    box.append(button);if(seen.size>=5)break
+    button.onclick=()=>chooseBranch(p,location);
+    box.append(button);if(box.children.length>=7)break
    }
    if(!seen.size)box.textContent='No local matches. You can enter the store manually.'
   }catch{if(lookup===task&&$('#new-name').value.trim()===q)box.textContent='Search unavailable. You can still enter the store manually.'}
   finally{clearTimeout(timeout)}
  },450)
-});
+}
+$('#new-name').addEventListener('input',findBranches);
+$('#branchAddr').addEventListener('input',findBranches);
 $('#add-dialog').addEventListener('close',clearSuggestions);
