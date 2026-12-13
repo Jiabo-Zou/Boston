@@ -237,8 +237,27 @@ const sampleMenus={
 function money(cents){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);}
 function menuInfo(p,index){const original=originals.get(p.id);if(original&&original.dishes!==p.dishes){index=menuFor(original).indexOf(menuFor(p)[index]);if(index<0)return {group:"Menu",cents:null,vegetarian:false};}if(p.address)return {group:"Menu highlights",cents:p.prices[index]??null,vegetarian:false};const d=sampleMenus[p.id]?.[index];return {group:d?.[0]||'Menu',cents:d?.[1]??null,vegetarian:d?.[2]??false};}
 function startingPrice(p){const prices=menuFor(p).map((_,i)=>menuInfo(p,i).cents).filter(Number.isInteger);return prices.length?Math.min(...prices):Infinity;}
+function budgetMatches(p,band){
+ const estimate=String(p.branch?.price||p.range||'').trim();
+ const match=estimate.replace(/USD|US\$|\$|\s/gi,'').match(/^(\d+(?:\.\d{1,2})?)(?:[-–—~至](\d+(?:\.\d{1,2})?))?(\+)?$/);
+ let low,high;
+ if(match){
+  const a=Number(match[1]),b=Number(match[2]??a);
+  low=Math.min(a,b);high=match[3]?Infinity:Math.max(a,b);
+ }else{
+  low=high=startingPrice(p)/100;
+  if(!Number.isFinite(low))return false;
+ }
+ switch(band){
+  case 'under20':return low<20;
+  case '20to50':return high>=20&&low<50;
+  case '50to100':return high>=50&&low<=100;
+  case 'above100':return high>100;
+  default:return true;
+ }
+}
 function filtered(){let list=baseFiltered();const budget=$('#budget-filter').value,diet=$('#diet-filter').value,sort=$('#sort-places').value;
- if(budget!=='all')list=list.filter(p=>startingPrice(p)<=Number(budget));
+ if(budget!=='all')list=list.filter(p=>budgetMatches(p,budget));
  if(diet==='vegetarian')list=list.filter(p=>menuFor(p).some((_,i)=>menuInfo(p,i).vegetarian));
  if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
  if(sort==='price')list.sort((a,b)=>startingPrice(a)-startingPrice(b));
