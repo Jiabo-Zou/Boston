@@ -89,11 +89,11 @@ body.atlas{height:340vh;background:#102922}
 .atlas #mapIntro{display:block;position:fixed;inset:auto 0 6%;text-align:center;color:white;text-shadow:0 2px 12px #102922;background:linear-gradient(transparent,#10292299,transparent);font:clamp(34px,6vw,76px)/1.2 Georgia;padding:40px 0;pointer-events:none}
 #mapIntro small{display:block;font:16px system-ui;margin-top:18px}
 .atlas #mapJump{display:block;position:fixed;right:3%;bottom:38px;z-index:3}
-.atlas header,.atlas #directory{background:#fbfcfaf0;backdrop-filter:blur(14px);box-shadow:0 10px 38px #1232;border-radius:24px;transition:opacity .5s,transform .5s}
-.atlas header{height:70px;top:12px;max-width:94%;padding:0 18px}
-.atlas #directory{z-index:2;position:fixed;top:96px;bottom:36px;left:3%;width:min(465px,58vw);overflow:auto;padding:16px;scrollbar-width:thin}
+.atlas #directory{background:#fbfcfaf0;backdrop-filter:blur(14px);box-shadow:0 10px 38px #1232;border-radius:24px;transition:opacity .5s,transform .5s}
+.atlas header{transition:opacity .5s,transform .5s}
+.atlas #directory{z-index:2;position:fixed;top:calc(var(--bar) + 18px);bottom:26px;left:3%;width:min(780px,64vw);overflow:auto;padding:16px;scrollbar-width:thin}
 .atlas:not(.city) #directory,.atlas:not(.city) header{opacity:0;transform:translateY(18px);pointer-events:none}
-.atlas .hero,.atlas footer,.atlas #filters,.atlas .section-heading>div,.atlas header>span{display:none}
+.atlas .hero,.atlas footer,.atlas #filters,.atlas .section-heading>div{display:none}
 .atlas main,.atlas #explore{padding:0;margin:0;width:100%}
 .atlas #ideas{height:auto;width:min(230px,26vh);margin:0 auto 8px}
 .atlas #think .hint{font-size:12px;padding:5px 10px}
@@ -115,23 +115,29 @@ body.atlas{height:340vh;background:#102922}
 .atlas .section-heading,.atlas #mapFilters,.atlas #cards{opacity:0;transition:opacity .45s}
 .atlas.city .section-heading,.atlas.city #mapFilters,.atlas.city #cards{opacity:1;transition-delay:.2s}
 .atlas.city #cards{transition-delay:.4s}
-.mapPin{background:#18382d;color:white;padding:8px 15px;border-radius:20px}
+#scenes,#credits{display:none}
+.atlas #scenes{display:block;pointer-events:none;position:fixed;inset:0;overflow:hidden}
+#scenes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s}
+#scenes img.current{opacity:1}
+.atlas.city #credits:not(:empty){display:block;position:fixed;right:3%;bottom:100px;color:white;background:#102922c9;padding:9px 14px;border-radius:14px;font-size:12px;max-width:28vw}
+#credits a{text-decoration:underline}
+.atlas .search input{width:100%;min-width:0}
+.atlas .search{padding:14px 18px}
+@media(min-width:1050px){.atlas #cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.atlas.city #credits:not(:empty){max-width:58vw;top:calc(var(--bar) + 18px);left:3%;bottom:auto;right:auto;font-size:11px}}
 @media(max-width:760px){
-.atlas header{padding:0 6px;height:auto;min-height:58px;flex-wrap:wrap;justify-content:space-evenly}
-.atlas header .nav{font-size:13px;padding:7px 5px}
-.atlas #directory{width:94%;top:36dvh;padding:12px}
+.atlas #directory{width:94%;top:max(36dvh,calc(var(--bar) + 115px));padding:12px}
 .atlas #mapJump{bottom:auto;top:calc(var(--bar) + 23px);padding:8px 12px;font-size:13px}
 .atlas #ideas{width:160px}
 .atlas #discovery-controls{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){.atlas *{transition:none!important}}
 </style>
-<div id="atlas"></div><div id="mapIntro">Where shall we eat?<small>Scroll to Boston ↓</small></div><button id="mapJump" class="filter">Skip to Boston ↓</button>
+<div id="atlas"></div><div id="scenes" aria-hidden="true"></div><div id="credits"></div><div id="mapIntro">Where shall we eat?<small>Scroll to Boston ↓</small></div><button id="mapJump" class="filter">Skip to Boston ↓</button>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script>
 (()=>{
 const body=document.body,dir=$('#directory'),head=$('header'),ideas=$('#ideas'),home=ideas.parentNode,city=[-71.064,42.355],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const points=[[-71.105,42.347],[-71.082,42.393],[-71.119,42.388],[-71.059,42.351],[-71.121,42.344],[-71.13,42.353],[-71.054,42.364],[-71.056,42.329],[-71.136,42.34],[-71.097,42.363]];
 const bar=document.createElement('div');bar.id='mapFilters';
 bar.innerHTML='<select aria-label="Cuisine"></select><select aria-label="Area"><option value="">All areas</option></select><button class="filter">Reset</button>';
 $('.section-heading').after(bar);
@@ -146,7 +152,30 @@ area.onchange=()=>render();
 reset.onclick=()=>$('#reset').click();
 $('#reset').addEventListener('click',()=>{area.value='';render()});
 $('#add-form').addEventListener('submit',()=>{if(!$('#add-form').closest('dialog').open){area.value='';render()}});
-let map,ready=false,active=false,seen=reduce,marker;
+let map,ready=false,active=false,seen=reduce;
+const scenes=[["https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg/1920px-Back_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","Back Bay","Alexander Szeremeta","https://commons.wikimedia.org/wiki/File%3ABack_Bay_skyline_and_Charles_River_from_above_the_Fenway%2C_Boston%2C_2026-12-01.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg/1920px-Lagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","Public Garden","Christian David","https://commons.wikimedia.org/wiki/File%3ALagoon_bridge_in_the_Boston_Public_Garden_3%2C_Boston%2C_Massachusetts.jpg","https://creativecommons.org/licenses/by-sa/4.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Boston_Skyline_After_Dark.jpg/1920px-Boston_Skyline_After_Dark.jpg","Boston Harbor","Eric Kilby","https://commons.wikimedia.org/wiki/File%3ABoston_Skyline_After_Dark.jpg","https://creativecommons.org/licenses/by-sa/2.0/deed.en"],["https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Sunset_Charles_River_Boston.jpg/1920px-Sunset_Charles_River_Boston.jpg","Charles River","Kunstlerbob (Robert Bauer)","https://commons.wikimedia.org/wiki/File%3ASunset_Charles_River_Boston.jpg","https://creativecommons.org/licenses/by-sa/3.0/deed.en"]];
+let timer,rotation,epoch=0,index=0,playing=false;
+function nextScene(token,tries=0){
+ if(token!==epoch||tries>=scenes.length)return;
+ const [src,title,author,source,license]=scenes[index++%scenes.length];
+ const img=new Image();img.alt='';
+ img.onerror=()=>nextScene(token,tries+1);
+ img.onload=()=>{
+ if(token!==epoch)return;
+ const layer=$('#scenes'),prior=layer.lastElementChild;
+ layer.append(img);img.offsetWidth;img.className='current';
+ if(prior)setTimeout(()=>prior.remove(),1700);
+ $('#credits').innerHTML='<strong>'+title+'</strong><br><a href="'+source+'" target="_blank" rel="noopener">'+author+'</a> · <a href="'+license+'" target="_blank" rel="noopener">CC BY-SA '+license.split('/')[5]+'</a> · cropped';
+ };
+ img.src=src;
+}
+function slideshow(on){
+ if(playing===on)return;
+ playing=on;const token=++epoch;
+ clearInterval(rotation);clearTimeout(timer);
+ if(!on){$('#scenes').replaceChildren();$('#credits').replaceChildren();return}
+ timer=setTimeout(()=>{nextScene(token);rotation=setInterval(()=>nextScene(token),60000)},1800);
+}
 function update(){
  if(!active)return;
  const p=Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))),end=p>=.70;
@@ -155,9 +184,10 @@ function update(){
  body.classList.toggle('city',end);dir.inert=head.inert=!end;
  $('#mapIntro').style.opacity=1-smooth(p*4);
  $('#mapJump').textContent=end?'Replay ↑':'Skip to Boston ↓';
- if(!ready||marker)return;
- const turn=smooth(p*2.4),tilt=smooth((p-.62)/.38);
- map.jumpTo({center:[city[0]+43*(1-turn),city[1]-19*(1-turn)],zoom:Math.log2(Math.min(innerWidth*.8,innerHeight*.69)/164)*(1-smooth(p))+14.5*smooth(p),pitch:60*tilt,bearing:-21*tilt});
+ slideshow(end);
+ if(!ready)return;
+ const progress=Math.min(1,p/.70),turn=smooth(progress*2.4),tilt=smooth((progress-.62)/.38);
+ map.jumpTo({center:[city[0]+43*(1-turn),city[1]-19*(1-turn)],zoom:Math.log2(Math.min(innerWidth*.8,innerHeight*.69)/164)*(1-smooth(progress))+14.5*smooth(progress),pitch:60*tilt,bearing:-21*tilt});
 }
 function mode(){
  active=section==='Restaurant';body.classList.toggle('atlas',active);
@@ -165,7 +195,7 @@ function mode(){
  advanced.before(more);more.append(advanced);$('.section-heading').before(ideas);dir.scrollTop=0;
  scrollTo({top:seen?document.body.scrollHeight:0,behavior:'instant'});map?.resize();update()
  }else{
- more.replaceWith(advanced);home.append(ideas);dir.inert=head.inert=false;body.classList.remove('city');area.value='';
+ slideshow(false);more.replaceWith(advanced);home.append(ideas);dir.inert=head.inert=false;body.classList.remove('city');area.value='';
  scrollTo({top:0,behavior:'instant'})
  }
 }
@@ -176,16 +206,6 @@ render=()=>{
 };
 $('#mapJump').onclick=()=>scrollTo({top:dir.inert?body.scrollHeight:0,behavior:reduce?'instant':'smooth'});
 addEventListener('scroll',update,{passive:true});addEventListener('resize',()=>{if(active&&body.classList.contains('city')&&scrollY<.7*(body.scrollHeight-innerHeight))scrollTo({top:body.scrollHeight,behavior:'instant'});update()});
-const show=showDetails;
-showDetails=id=>{
- show(id);
- const point=points[id-101];
- if(!active||!ready||!point)return;
- const pin=document.createElement('div');pin.className='mapPin';pin.textContent=places.find(p=>p.id===id).name+' · Approx. area';
- marker?.remove();marker=new maplibregl.Marker({element:pin}).setLngLat(point).addTo(map);
- map.flyTo({center:point,zoom:16.5,pitch:60,offset:innerWidth<=760?[0,-innerHeight*.23]:[innerWidth*.25,0],duration:reduce?0:1500})
-};
-$('#details').addEventListener('close',()=>{if(marker){marker.remove();marker=null;update()}});
 render();
 try{
 map=new maplibregl.Map({container:'atlas',style:'https://tiles.openfreemap.org/styles/liberty',interactive:false,center:city,zoom:2,attributionControl:{compact:true}});
