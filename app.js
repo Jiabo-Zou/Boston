@@ -457,7 +457,7 @@ function resetWeb(){
  $('#web-find').href='https://www.google.com/search?q='+encodeURIComponent([$('#new-name').value,Travel.city.name,'official website menu'].join(' '));
 }
 function offerWebsite(info){
- const name=info.name||$('#new-name').value.trim();
+ const name=typeof info.name==='string'&&info.name.trim()||$('#new-name').value.trim();
  const choice=document.createElement('button');
  choice.type='button';choice.className='filter';
  choice.textContent=[info.title||name,info.address,new URL(info.website).hostname].filter(Boolean).join(' · ');
@@ -473,6 +473,7 @@ function offerWebsite(info){
 }
 function suggestWebsite(){
  resetWeb();
+ $("#web-domain").value="";
  const key=$('#new-name').value.toLowerCase().replace(/\s/g,'');
  if(Travel.city.key==='Boston'&&section==='Dessert'&&['diamondtart','dimondtart'].some(n=>key.length>=5&&n.startsWith(key))){
   $('#official').open=true;offerWebsite(tartSite);
@@ -542,7 +543,7 @@ function findBranches(e){
     box.append(button);if(box.children.length>=7)break
    }
    if(!seen.size){box.textContent='No map matches. Try the official website below.';$('#official').open=true}
-  }catch{if(lookup===task&&$('#new-name').value.trim()===q)box.textContent='Search unavailable. You can still enter the store manually.'}
+  }catch{if(lookup===task&&$('#new-name').value.trim()===q){box.textContent='Map search unavailable. Try the official website below.';$('#official').open=true}}
   finally{clearTimeout(timeout)}
  },450)
 }
