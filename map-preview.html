@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QxZ · Boston map preview</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;height:340vh;color:#18382d;font:16px system-ui;background:#102922}#map,main{position:fixed;inset:0}#map{background:radial-gradient(ellipse at center,#427368,#0b211e 70%)}main{pointer-events:none;padding:clamp(16px,4vw,64px);display:flex;align-items:center}
+button,input{font:inherit;color:inherit;cursor:pointer;border:none;border-radius:30px;padding:12px 20px;background:#fbfcf5}button:hover{background:#e1eedf}header{position:fixed;top:22px;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;pointer-events:auto}b{font-size:27px;letter-spacing:-2px}em{color:#df6534;font-style:normal}.glass,header button{background:#fffff6ed;backdrop-filter:blur(16px);box-shadow:0 12px 50px #152a211d;border:1px solid #ffffffab}
+#intro{position:absolute;bottom:4%;left:0;width:100%;text-align:center;color:white;text-shadow:0 2px 14px #102922;background:linear-gradient(transparent,#102922c0,transparent);padding:35px 0}h1{font:normal clamp(38px,6vw,84px)/1 Georgia;margin:14px 0 24px;letter-spacing:-.05em}small{letter-spacing:2px;font-size:11px;font-weight:750;text-transform:uppercase}
+section{width:min(390px,100%);padding:26px;border-radius:26px;opacity:0;transform:translateY(40px);max-height:calc(100dvh - 140px);overflow:auto}h2{font:normal 40px/1 Georgia;margin:10px 0 18px;letter-spacing:-2px}input{width:100%;border:1px solid #ccd6ca;cursor:text;background:#fff}article button{background:transparent;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:16px 4px;border-radius:0;border-bottom:1px solid #18382d20;font-weight:650}span{display:block;font-size:13px;font-weight:400;color:#536b5d;margin-top:4px}i{font-style:normal;font-size:21px;color:#cc572e}#back{background:#214b39;color:white}.pin{background:#18382d;color:white;border-radius:18px;padding:9px 14px;box-shadow:0 4px 14px #0003;font-weight:bold}.pin:after{content:'';position:absolute;left:50%;top:100%;border:7px solid transparent;border-top-color:#18382d}
+@media(max-width:700px){main{align-items:end;padding-bottom:40px}section{max-height:44dvh;padding:18px}h2{font-size:30px}article button{padding:12px 3px}header{top:14px}}
+</style>
+<div id="map"></div><main>
+<header><button id="home"><b>QxZ <em>✳</em></b></button><button id="skip">Skip to Boston ↓</button></header>
+<div id="intro"><small>QxZ &nbsp; / &nbsp; The map preview</small><h1>Where shall we eat?</h1>Scroll to Boston ↓</div>
+<section class="glass" inert><small>Boston &nbsp; / &nbsp; Restaurant</small>
+<div id="list"><h2>Find a table.</h2><input placeholder="Search stores or cuisines" aria-label="Search stores or cuisines"><article></article></div>
+<div id="detail" hidden><h2></h2><p></p><button id="back">← All restaurants</button></div>
+<span>Preview · Map shows approximate areas</span></section></main>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script>
+const $=s=>document.querySelector(s), panel=$('section'),city=[-71.064,42.355],stores=[
+['Futago Udon','Japanese','Fenway',[-71.105,42.347],'Sweet beef udon'],
+['Café Polonia','Polish','South Boston',[-71.056,42.329],'Potato and cheese pierogi'],
+['Bar Vlaha','Greek','Brookline',[-71.136,42.34],'Roast lamb'],
+['Moona','Lebanese','Cambridge',[-71.097,42.363],'Honey fried cheese']];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let map,marker,selected=false,ready=false,frame=0;
+const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x));
+function closeStore(){selected=false;marker?.remove();$('#detail').hidden=true;$('#list').hidden=false}
+function update(){
+ frame=0;
+ const p=clamp(scrollY/(document.documentElement.scrollHeight-innerHeight)),fade=smooth((p-.76)/.23),end=p>.995;
+ $('#intro').style.opacity=1-smooth(p*4);
+ panel.style.opacity=fade;panel.style.transform='translateY('+40*(1-fade)+'px)';
+ panel.inert=!end;panel.style.pointerEvents=end?'auto':'none';
+ $('#skip').textContent=end?'Replay ↑':'Skip to Boston ↓';
+ if(!end&&selected)closeStore();
+ if(!ready||selected)return;
+ const turn=smooth(p*2.4),tilt=smooth((p-.62)/.38);
+ map.jumpTo({center:[city[0]+43*(1-turn),city[1]-19*(1-turn)],zoom:Math.log2(Math.min(innerWidth*.8,innerHeight*.69)/164)*(1-smooth(p))+14.5*smooth(p),pitch:60*tilt,bearing:-21*tilt});
+}
+function jump(y){scrollTo({top:y,behavior:reduce?'instant':'smooth'})}
+$('#skip').onclick=()=>jump(panel.inert?document.body.scrollHeight:0);
+$('#home').onclick=()=>jump(0);
+onscroll=()=>{if(!frame)frame=requestAnimationFrame(update)};
+onresize=update;
+function show(i){
+ const [name,food,area,center,dish]=stores[i];selected=true;
+ $('#list').hidden=true;$('#detail').hidden=false;$('#detail h2').textContent=name;
+ $('#detail p').textContent=food+' · '+area+' — Try '+dish+'.';$('#back').focus({preventScroll:true});
+ if(!ready)return;
+ const pin=document.createElement('div');pin.className='pin';pin.textContent=name;
+ marker=new maplibregl.Marker({element:pin,anchor:'bottom'}).setLngLat(center).addTo(map);
+ map.flyTo({center,zoom:16.5,pitch:60,bearing:18,offset:innerWidth<=700?[0,-innerHeight*.19]:[innerWidth*.17,0],duration:reduce?0:1800})
+}
+$('#back').onclick=()=>{closeStore();if(ready)map.flyTo({center:city,zoom:14.5,pitch:60,bearing:-21,duration:reduce?0:1300});$('input').focus({preventScroll:true})};
+function list(){const q=$('input').value.trim().toLowerCase();
+ $('article').innerHTML=stores.map(([name,food,area],i)=>[name,food,area].join(' ').toLowerCase().includes(q)?'<button data-id="'+i+'"><div>'+name+'<span>'+food+' · '+area+'</span></div><i>↗</i></button>':'').join('')||'<p>No matches</p>'}
+$('input').oninput=list;$('article').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.id)};
+list();update();
+try{
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',interactive:false,center:city,zoom:2,attributionControl:{compact:true}});
+map.once('style.load',()=>{for(const l of map.getStyle().layers){
+ if(l.type==='symbol')map.setLayerZoomRange(l.id,Math.max(l.minzoom||0,8),l.maxzoom||24);
+ if(l.type==='fill'&&l['source-layer']==='water')map.setPaintProperty(l.id,'fill-color','#558f97');
+ if(l.type==='fill-extrusion')map.setPaintProperty(l.id,'fill-extrusion-color','#e4e2cf');
+}
+map.setProjection({type:'globe'});ready=true;update();if(selected)show(stores.findIndex(s=>s[0]===$('#detail h2').textContent))})
+}catch(e){$('#intro small').textContent='Map unavailable · Enable WebGL and reload'}
+</script></html>
