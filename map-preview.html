@@ -253,14 +253,22 @@ render=()=>{
  draw();
  if(active){food.replaceChildren(...['All',...cuisines].map(c=>new Option(c==='All'?'All cuisines':c,c)));food.value=category}
 };
+const restaurantTab=$('.nav[data-section="Restaurant"]');
+restaurantTab.addEventListener('click',()=>{
+ clearTimeout(arrivalTimer);clearTimeout(fadeTimer);
+ body.classList.remove('arriving','revealing');
+ body.classList.add('directHome');
+ seen=true;
+ dir.scrollTop=0;
+},true);
+restaurantTab.addEventListener('click',()=>{
+ scrollTo({top:body.scrollHeight,behavior:'instant'});
+ update();
+});
 document.querySelectorAll('.logo').forEach(link=>{
  link.onclick=e=>{
   e.preventDefault();
-  clearTimeout(arrivalTimer);clearTimeout(fadeTimer);
-  body.classList.remove('arriving','revealing');
-  body.classList.add('directHome');
-  seen=true;
-  $('.nav[data-section="Restaurant"]').click();
+  restaurantTab.click();
   $('#reset').click();
   scrollTo({top:body.scrollHeight,behavior:'instant'});
   dir.scrollTo({top:0,behavior:'instant'});
@@ -280,4 +288,4 @@ map.once('style.load',()=>{for(const l of map.getStyle().layers){
 map.setProjection({type:'globe'});ready=true;update()})
 }catch(e){$('#mapIntro small').textContent='Map unavailable · Scroll for restaurants'}
 })();
-</script><style>.atlas.directHome :is(header,#directory,.section-heading,#mapFilters,#cards,#scenes){transition:none!important;animation:none!important}.logo img{display:block;width:100px;height:auto}footer .logo img{width:74px}@media(max-width:760px){.logo img{width:60px}}@media(max-width:400px){.logo img{width:49px}}</style></body></html>
+</script><style>.atlas.directHome :is(header,#directory,.section-heading,#mapFilters,#cards,#scenes,#scenes img:only-of-type){transition:none!important;animation:none!important}.logo img{display:block;width:100px;height:auto}footer .logo img{width:74px}@media(max-width:760px){.logo img{width:60px}}@media(max-width:400px){.logo img{width:49px}}</style></body></html>
