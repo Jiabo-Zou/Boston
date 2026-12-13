@@ -214,12 +214,12 @@ function slideshow(on){
 let arrivalTimer,fadeTimer;
 function stopArrival(){
  clearTimeout(arrivalTimer);clearTimeout(fadeTimer);
- body.classList.remove('arriving','revealing','city');slideshow(false)
+ body.classList.remove('arriving','revealing','city','directHome');slideshow(false)
 }
 function arrive(){
  body.classList.remove('arriving');body.classList.add('city');
  dir.inert=head.inert=false;
- if(!reduce){body.classList.add('revealing');fadeTimer=setTimeout(()=>body.classList.remove('revealing'),1050)}
+ if(!reduce&&!body.classList.contains('directHome')){body.classList.add('revealing');fadeTimer=setTimeout(()=>body.classList.remove('revealing'),1050)}
 }
 function update(){
  if(!active)return;
@@ -253,6 +253,20 @@ render=()=>{
  draw();
  if(active){food.replaceChildren(...['All',...cuisines].map(c=>new Option(c==='All'?'All cuisines':c,c)));food.value=category}
 };
+document.querySelectorAll('.logo').forEach(link=>{
+ link.onclick=e=>{
+  e.preventDefault();
+  clearTimeout(arrivalTimer);clearTimeout(fadeTimer);
+  body.classList.remove('arriving','revealing');
+  body.classList.add('directHome');
+  seen=true;
+  $('.nav[data-section="Restaurant"]').click();
+  $('#reset').click();
+  scrollTo({top:body.scrollHeight,behavior:'instant'});
+  dir.scrollTo({top:0,behavior:'instant'});
+  update();
+ };
+});
 $('#mapJump').onclick=()=>scrollTo({top:dir.inert?body.scrollHeight:0,behavior:reduce?'instant':'smooth'});
 addEventListener('scroll',update,{passive:true});addEventListener('resize',()=>{if(active&&body.classList.contains('city')&&scrollY<.7*(body.scrollHeight-innerHeight))scrollTo({top:body.scrollHeight,behavior:'instant'});update()});
 render();
@@ -266,4 +280,4 @@ map.once('style.load',()=>{for(const l of map.getStyle().layers){
 map.setProjection({type:'globe'});ready=true;update()})
 }catch(e){$('#mapIntro small').textContent='Map unavailable · Scroll for restaurants'}
 })();
-</script><style>.logo img{display:block;width:100px;height:auto}footer .logo img{width:74px}@media(max-width:760px){.logo img{width:60px}}@media(max-width:400px){.logo img{width:49px}}</style></body></html>
+</script><style>.atlas.directHome :is(header,#directory,.section-heading,#mapFilters,#cards,#scenes){transition:none!important;animation:none!important}.logo img{display:block;width:100px;height:auto}footer .logo img{width:74px}@media(max-width:760px){.logo img{width:60px}}@media(max-width:400px){.logo img{width:49px}}</style></body></html>
