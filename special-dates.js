@@ -75,10 +75,14 @@ function button(text,action){
 }
 const studio=document.createElement('dialog')
 studio.id='rcStudio';document.body.append(studio)
+function greeting(c){
+ return typeof c.greeting==='string'?c.greeting:(c.zh?'亲爱的 '+c.guest+'，':'Dear '+c.guest+',')
+}
 function makeCard(row,date,old=null){
  studio.innerHTML=`<button type="button" class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; ${date}</small><h2></h2>
  <form><select name="kind" aria-label="${tr('Letter type','信件类型')}"><option value="wish">${tr('Celebration letter','祝福信')}</option><option value="invite">${tr('Invitation','邀请函')}</option></select>
  <label>${tr('To','收信人')}<input name="guest" maxlength="45" required></label>
+ <label>${tr('Opening line (optional)','开头称呼（可选）')}<input name="opening" maxlength="120" placeholder="${tr('Leave blank to skip the greeting','留空则不显示称呼')}"></label>
  <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
  <label hidden>${tr('Time and meeting place','时间和地点')}<input name="where" maxlength="130"></label>
  <label>${tr('Your message','留言')}<textarea name="note" rows="4" maxlength="450" required></textarea></label>
@@ -107,9 +111,17 @@ function makeCard(row,date,old=null){
  }
  f.kind.onchange()
  if(old)f.note.value=old.note
+ let custom=typeof old?.greeting==='string'
+ function defaultOpening(){
+  const guest=f.guest.value.trim()
+  return guest?greeting({guest,zh:document.documentElement.lang.startsWith('zh')}):''
+ }
+ f.opening.value=custom?old.greeting:defaultOpening()
+ f.guest.oninput=()=>{if(!custom)f.opening.value=defaultOpening()}
+ f.opening.oninput=()=>{custom=true}
  form.onsubmit=e=>{
   e.preventDefault()
-  const c={id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const c={id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
   const giftChanged=!!c.gift&&(!old||old.gift!==c.gift)
@@ -170,7 +182,7 @@ function share(c,saved=true,stage=''){
   if(stage===null)msg.textContent=tr('Letter updated. Share the new link or replace your scheduled email.','信件已更新，请重新发送链接或替换定时邮件。')
   const paper=document.createElement('div')
   paper.style.cssText='white-space:pre-wrap;padding:18px;border:1px solid #e2d6be;background:#fffef9;border-radius:12px;line-height:1.7'
-  paper.textContent=[c.date,c.where,tr('Dear ','亲爱的 ')+c.guest+tr(',','，'),c.note,'— '+c.host].filter(Boolean).join('\n\n')
+  paper.textContent=[c.date,c.where,greeting(c),c.note,'— '+c.host].filter(Boolean).join('\n\n')
   msg.before(paper)
   if(stage==='preparing'||stage==='sent'){
    const prompt=document.createElement('h3')

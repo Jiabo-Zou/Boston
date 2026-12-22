@@ -102,7 +102,8 @@ try{
  $('h1').textContent=c.name
  $('#date').textContent=c.date
  $('#where').textContent=c.where||''
- $('#to').textContent=tr('Dear ','亲爱的 ')+c.guest+tr(',','，')
+ $('#to').textContent=typeof c.greeting==='string'?c.greeting:tr('Dear ','亲爱的 ')+c.guest+tr(',','，')
+ $('#to').hidden=!$('#to').textContent
  $('#note').textContent=c.note
  $('#from').textContent='— '+c.host
  $('#open').onclick=()=>{
