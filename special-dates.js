@@ -4,6 +4,19 @@ tab.type='button';tab.id='dateTab';nav.append(tab)
 box.id='specialDates';document.body.append(box)
 const style=document.createElement('style')
 style.textContent=`
+#specialDates h3{font:600 14px system-ui;text-transform:uppercase;letter-spacing:.1em;color:#9c4d31;margin:28px 0 4px}
+#specialDates aside{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+#specialDates aside small{width:100%;color:#36543d}
+#specialDates aside button:first-child,#rcStudio button[type=submit]{background:#294938;color:white}
+#rcStudio{width:min(92vw,480px);padding:24px;background:#fffbf3;border:0;border-radius:22px;color:#263e30;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+#rcStudio::backdrop{background:#14261dc2}
+#rcStudio h2{font:30px Georgia;margin:12px 0}
+#rcStudio form{display:grid;gap:10px}
+#rcStudio small{color:#735c4a}
+#rcStudio input,#rcStudio textarea,#rcStudio select{display:block;width:100%;min-width:0;border:1px solid #d7dacc;border-radius:10px;background:white;color:#263e30;padding:10px;font:16px system-ui}
+#rcStudio button,#rcStudio a{display:inline-block;border:1px solid #d6dacd;padding:9px 13px;border-radius:24px;background:white;color:#294938;margin:3px}
+#rcStudio .exit{float:right}
+
 #dateTab{white-space:nowrap;border:0;background:#edf2e8;color:#284431;border-radius:30px;padding:8px 12px;font:600 14px system-ui}
 header nav{overflow-x:auto;min-width:0;align-items:center}
 header nav>*{flex-shrink:0}
@@ -44,13 +57,134 @@ function next(row,today){
 }
 let editing=null,stamp='',timer
 const el=s=>box.querySelector(s)
+const recordsKey='online-rc-sent-letters'
+const backend='https://qxz-boston-shared.safesole256.chatgpt.site/collection'
+function records(){
+ try{const a=JSON.parse(localStorage.getItem(recordsKey));return Array.isArray(a)?a:[]}catch{return []}
+}
+function giftText(g){
+ return g.received?tr('Received · ','已签收 · ')+new Date(g.received).toLocaleDateString():g.arrived?tr('Gift arrived','礼物已送达'):tr('On its way','礼物在路上')
+}
+function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
+function letterLink(card){
+ const url=new URL('celebrate.html',location.href)
+ url.hash=encodeURIComponent(JSON.stringify(card))
+ return url.href
+}
+function button(text,action){
+ const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;return b
+}
+const studio=document.createElement('dialog')
+studio.id='rcStudio';document.body.append(studio)
+function makeCard(row,date){
+ studio.innerHTML=`<button type="button" class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; ${date}</small><h2></h2>
+ <form><select name="kind" aria-label="${tr('Letter type','信件类型')}"><option value="wish">${tr('Celebration letter','祝福信')}</option><option value="invite">${tr('Invitation','邀请函')}</option></select>
+ <label>${tr('To','收信人')}<input name="guest" maxlength="45" required></label>
+ <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
+ <label hidden>${tr('Time and meeting place','时间和地点')}<input name="where" maxlength="130"></label>
+ <label>${tr('Your message','留言')}<textarea name="note" rows="4" maxlength="450" required></textarea></label>
+ <label>${tr('Gift','礼物')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="sent">${tr('On its way','礼物在路上')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
+ <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
+ <button type="submit">${tr('Create letter','生成信件')}</button><p role="status"></p></form>`
+ studio.querySelector('h2').textContent=row.name
+ studio.querySelector('.exit').onclick=()=>studio.close()
+ const form=studio.querySelector('form'),f=form.elements
+ let template=''
+ f.kind.onchange=()=>{
+  const invite=f.kind.value==='invite'
+  f.where.parentElement.hidden=!invite;f.where.required=invite
+  const next=invite?tr('I’d love to celebrate with you. Hope to see you there!','想和你一起庆祝，期待见到你！'):tr('Happy '+row.name+'! Here’s to another year of little moments worth remembering.','祝你'+row.name+'快乐！愿这一年有更多值得珍藏的小美好。')
+  if(!f.note.value||f.note.value===template)f.note.value=next
+  template=next
+ }
+ f.kind.onchange()
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const c={id:crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const warn=form.querySelector('p')
+  if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
+  if(c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,arrived:c.gift==='arrived'}]}))){
+    warn.textContent=tr('Sync unavailable. Retry shortly.','同步失败，请稍后重试。');return
+  }
+  let saved=true
+  try{localStorage.setItem(recordsKey,JSON.stringify([c,...records()]))}catch{saved=false}
+  draw();share(c,saved)
+ }
+ studio.showModal()
+}
+function share(c,saved=true){
+ studio.innerHTML='<button class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; '+tr('LETTER','信件')+'</small><h2></h2><p role="status"></p><div></div>'
+ studio.querySelector('h2').textContent=c.name+' · '+c.guest
+ studio.querySelector('.exit').onclick=()=>studio.close()
+ const actions=studio.querySelector('div'),msg=studio.querySelector('p')
+ const link=letterLink(c)
+ function ready(){
+  msg.textContent=saved?tr('Saved on this device. Share the link or open an email draft.','已保存到本机。可分享链接或打开邮件草稿。'):tr('Could not save a copy. Keep this link.','无法保存副本，请保留链接。')
+  const preview=document.createElement('a');preview.href=link;preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Open letter','查看信件')
+  const mail=document.createElement('a')
+  mail.textContent=tr('Email draft','邮件草稿')
+  mail.href='mailto:?subject='+encodeURIComponent(c.name+' · Online RC')+'&body='+encodeURIComponent(tr('A letter for you','给你的一封信')+'\n\n'+link)
+  const copy=button(tr('Copy link','复制链接'),async()=>{
+    try{await navigator.clipboard.writeText(link);copy.textContent=tr('Copied!','已复制')}
+    catch{const field=document.createElement('textarea');field.value=link;actions.append(field);field.select()}
+  })
+  actions.replaceChildren(preview,copy,mail)
+  if(navigator.share)actions.append(button(tr('Share','分享'),()=>navigator.share({title:c.name,url:link}).catch(()=>{})))
+ }
+ if(!studio.open)studio.showModal()
+ if(!c.gift){ready();return}
+ const check=async()=>{
+  msg.textContent=tr('Checking gift sync…','正在检查礼物同步…')
+  actions.replaceChildren()
+  for(let i=0;i<4;i++){
+   await new Promise(resolve=>setTimeout(resolve,800))
+   if(!msg.isConnected||!studio.open)return
+   try{
+    const data=await fetch(backend,{cache:'no-store',signal:AbortSignal.timeout(4500)}).then(r=>r.json())
+    const row=data.state['qxz-local-catalog'][key].find(x=>x.id===c.event)
+    if(row&&gifts(row).some(g=>g.id===c.id)){ready();return}
+   }catch{}
+  }
+  msg.textContent=tr('Gift not synced yet. Check the public sync indicator before sharing.','礼物尚未同步，请检查同步状态。')
+  actions.append(button(tr('Retry','重试'),check))
+ }
+ check()
+}
+function decorate(item,row,d){
+ const saved=records().filter(c=>c?.event===row.id&&c.date===d)
+ const panel=document.createElement('aside')
+ panel.append(button(tr('Write a letter','写信'),()=>makeCard(row,d)))
+ for(const c of saved)panel.append(button(tr('Letter to ','致 ')+c.guest,()=>share(c)))
+ for(const g of gifts(row).filter(g=>g.date===d)){
+  const line=document.createElement('small')
+  line.textContent='🎁 '+(saved.find(c=>c.id===g.id)?.guest||'#'+g.id.slice(0,5))+' · '+giftText(g)+' '
+  if(!g.arrived&&!g.received)line.append(button(tr('Mark arrived','标记送达'),()=>write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,arrived:true}:v)}))))
+  panel.append(line)
+ }
+ item.append(panel)
+}
 function draw(){
  const today=iso(new Date()),rows=readDates()
  stamp=today+JSON.stringify(rows)
  const list=el('section');list.replaceChildren()
  if(!rows.length)list.textContent=tr('Add your first holiday above.','在上方添加第一个节日吧。')
- const sorted=rows.map(row=>({row,d:next(row,today)})).sort((a,b)=>(a.d<today)-(b.d<today)||(a.d<today?b.d.localeCompare(a.d):a.d.localeCompare(b.d)))
+ const entries=[]
+ for(const row of rows){
+   const d=next(row,today);entries.push({row,d})
+   if(row.yearly){
+    for(let year=Number(row.date.slice(0,4));year<=Number(today.slice(0,4));year++){
+     const past=year+row.date.slice(4)
+     if(past<today&&past!==d&&new Date(past).toISOString().startsWith(past))entries.push({row,d:past})
+    }
+   }
+ }
+ let group=''
+ const sorted=entries.sort((a,b)=>(a.d<today)-(b.d<today)||(a.d<today?b.d.localeCompare(a.d):a.d.localeCompare(b.d)))
  for(const {row,d} of sorted){
+  const section=d<today?tr('Past dates','往日记录'):tr('Coming up','即将到来')
+  if(group!==section){
+   group=section;const head=document.createElement('h3');head.textContent=section;list.append(head)
+  }
   const item=document.createElement('article')
   item.innerHTML='<div><strong></strong><small></small></div><button></button><button></button>'
   item.querySelector('strong').textContent=row.name
@@ -59,8 +193,8 @@ function draw(){
   const [edit,del]=item.querySelectorAll('button')
   edit.textContent=tr('Edit','编辑');del.textContent=tr('Delete','删除')
   edit.onclick=()=>{editing=row;el('[name=holiday]').value=row.name;el('[type=date]').value=row.date;el('[type=checkbox]').checked=!!row.yearly;el('[type=submit]').textContent=tr('Save changes','保存修改');el('[data-cancel]').hidden=false;el('[name=holiday]').focus();box.scrollTop=0}
-  del.onclick=()=>{if(confirm(tr('Delete this date for everyone?','为所有人删除这个日子吗？'))&&write(rowsNow=>rowsNow.filter(x=>x.id!==row.id))&&editing?.id===row.id)reset()}
-  list.append(item)
+  del.onclick=()=>{if(confirm(row.yearly?tr('Delete all years and their gift tracking?','删除所有年份及礼物记录吗？'):tr('Delete this date for everyone?','为所有人删除这个日子吗？'))&&write(rowsNow=>rowsNow.filter(x=>x.id!==row.id))&&editing?.id===row.id)reset()}
+  decorate(item,row,d);list.append(item)
  }
 }
 function reset(){editing=null;el('form').reset();el('[type=submit]').textContent=tr('+ Add date','＋ 添加日子');el('[data-cancel]').hidden=true}
@@ -72,13 +206,13 @@ tab.onclick=()=>{
  box.innerHTML=`<button data-close aria-label="${tr('Close','关闭')}">×</button><h2>${tab.textContent}</h2><p>${tr('A shared calendar. Anyone with the link can view, edit or delete dates.','共享日历。拥有链接的任何人都可以查看、编辑或删除日子。')}</p>
  <form><label>${tr('Holiday or occasion','节日或纪念日')}<input name="holiday" required maxlength="80" pattern=".*\\S.*"></label>
  <label>${tr('Date','日期')}<input type="date" min="1000-01-01" max="9999-12-31" required></label>
- <label><input type="checkbox"> ${tr('Repeat every year on this date','每年同一天重复')}</label>
+ <label><input type="checkbox"> ${tr('Repeat yearly from this date · edits apply to all years','从此日期每年重复，修改适用于所有年份')}</label>
  <div><button type="submit"></button> <button type="button" data-cancel>${tr('Cancel','取消')}</button></div></form><p role="status"></p><section></section>`
  el('[data-close]').onclick=()=>box.close();el('[data-cancel]').onclick=reset
  el('form').onsubmit=e=>{
   e.preventDefault()
   if(editing&&!readDates().some(x=>JSON.stringify(x)===JSON.stringify(editing))){el('[role=status]').textContent=tr('This entry changed. Cancel and reopen it.','记录已更改，请取消后重新打开。');return}
-  const row={id:editing?.id||crypto.randomUUID(),name:el('[name=holiday]').value.trim(),date:el('[type=date]').value,yearly:el('[type=checkbox]').checked}
+  const row={...editing,id:editing?.id||crypto.randomUUID(),name:el('[name=holiday]').value.trim(),date:el('[type=date]').value,yearly:el('[type=checkbox]').checked}
   if(row.name&&write(rows=>[...rows.filter(x=>x.id!==row.id),row]))reset()
  }
  reset();draw();box.showModal()
