@@ -58,7 +58,6 @@ function next(row,today){
 let editing=null,stamp='',timer
 const el=s=>box.querySelector(s)
 const recordsKey='online-rc-sent-letters'
-const backend='https://qxz-boston-shared.safesole256.chatgpt.site/collection'
 function records(){
  try{const a=JSON.parse(localStorage.getItem(recordsKey));return Array.isArray(a)?a:[]}catch{return []}
 }
@@ -76,7 +75,7 @@ function button(text,action){
 }
 const studio=document.createElement('dialog')
 studio.id='rcStudio';document.body.append(studio)
-function makeCard(row,date){
+function makeCard(row,date,old=null){
  studio.innerHTML=`<button type="button" class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; ${date}</small><h2></h2>
  <form><select name="kind" aria-label="${tr('Letter type','信件类型')}"><option value="wish">${tr('Celebration letter','祝福信')}</option><option value="invite">${tr('Invitation','邀请函')}</option></select>
  <label>${tr('To','收信人')}<input name="guest" maxlength="45" required></label>
@@ -97,20 +96,31 @@ function makeCard(row,date){
   if(!f.note.value||f.note.value===template)f.note.value=next
   template=next
  }
+ if(old){
+  f.kind.value=old.kind;f.host.value=old.host;f.guest.value=old.guest;f.where.value=old.where||''
+  f.gift.value=old.gift||'';f.gift.parentElement.hidden=true
+  form.querySelector('button[type=submit]').textContent=tr('Save letter','保存信件')
+  form.querySelector('small').textContent=tr('Editing updates your local copy. Share the new link again. Existing links and scheduled emails keep the original text.','修改仅更新本机副本。请重新分享新链接，旧链接和已定时的邮件仍保留原文。')
+ }
  f.kind.onchange()
+ if(old)f.note.value=old.note
  form.onsubmit=e=>{
   e.preventDefault()
-  const c={id:crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const c={id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
-  if(c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,stage:c.gift,arrived:c.gift==='arrived'}]}))){
+  if(!old&&c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,stage:c.gift,arrived:c.gift==='arrived'}]}))){
     warn.textContent=tr('Sync unavailable. Retry shortly.','同步失败，请稍后重试。');return
   }
   let saved=true
-  try{localStorage.setItem(recordsKey,JSON.stringify([c,...records()]))}catch{saved=false}
-  draw();share(c,saved,c.gift)
+  try{localStorage.setItem(recordsKey,JSON.stringify([c,...records().filter(x=>x?.id!==c.id)]))}catch{
+   if(old){warn.textContent=tr('Could not save edits. Check browser storage.','无法保存更改，请检查浏览器存储空间。');return}
+   saved=false
+  }
+  draw();share(c,saved,old?null:c.gift)
  }
- studio.showModal()
+ if(!studio.open)studio.showModal()
+ studio.scrollTop=0
 }
 function schedule(actions,c,link){
  const area=document.createElement('details')
@@ -149,12 +159,17 @@ function share(c,saved=true,stage=''){
  const link=letterLink(c)
  function ready(){
   msg.textContent=saved?tr('Saved on this device. Share the link or open an email draft.','已保存到本机。可分享链接或打开邮件草稿。'):tr('Could not save a copy. Keep this link.','无法保存副本，请保留链接。')
+  if(stage===null)msg.textContent=tr('Letter updated. Share the new link or replace your scheduled email.','信件已更新，请重新发送链接或替换定时邮件。')
+  const paper=document.createElement('div')
+  paper.style.cssText='white-space:pre-wrap;padding:18px;border:1px solid #e2d6be;background:#fffef9;border-radius:12px;line-height:1.7'
+  paper.textContent=[c.date,c.where,tr('Dear ','亲爱的 ')+c.guest+tr(',','，'),c.note,'— '+c.host].filter(Boolean).join('\n\n')
+  msg.before(paper)
   if(stage==='preparing'||stage==='sent'){
    const prompt=document.createElement('h3')
    prompt.textContent=(stage==='preparing'?tr('Gift in progress','礼物准备中'):tr('Gift on its way','礼物已寄出'))+tr(' · Send the letter now?',' · 现在发送信件吗？')
    msg.before(prompt)
   }
-  const preview=document.createElement('a');preview.href=link;preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Open letter','查看信件')
+  const preview=document.createElement('a');preview.href=link;preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Recipient preview','收信人预览')
   const mail=document.createElement('a')
   mail.textContent=tr('Email draft','邮件草稿')
   mail.href='mailto:?subject='+encodeURIComponent(c.name+' · Online RC')+'&body='+encodeURIComponent(tr('A letter for you','给你的一封信')+'\n\n'+link)
@@ -162,35 +177,20 @@ function share(c,saved=true,stage=''){
     try{await navigator.clipboard.writeText(link);copy.textContent=tr('Copied!','已复制')}
     catch{const field=document.createElement('textarea');field.value=link;actions.append(field);field.select()}
   })
-  actions.replaceChildren(preview,copy,mail)
+  actions.replaceChildren(button(tr('Edit letter','编辑信件'),()=>makeCard({id:c.event,name:c.name},c.date,c)),preview,copy,mail)
+  studio.scrollTop=0
   schedule(actions,c,link)
   actions.append(button(tr('Later','稍后再说'),()=>studio.close()))
   if(navigator.share)actions.append(button(tr('Share','分享'),()=>navigator.share({title:c.name,url:link}).catch(()=>{})))
  }
  if(!studio.open)studio.showModal()
- if(!c.gift){ready();return}
- const check=async()=>{
-  msg.textContent=tr('Checking gift sync…','正在检查礼物同步…')
-  actions.replaceChildren()
-  for(let i=0;i<4;i++){
-   await new Promise(resolve=>setTimeout(resolve,800))
-   if(!msg.isConnected||!studio.open)return
-   try{
-    const data=await fetch(backend,{cache:'no-store',signal:AbortSignal.timeout(4500)}).then(r=>r.json())
-    const row=data.state['qxz-local-catalog'][key].find(x=>x.id===c.event)
-    if(row&&gifts(row).some(g=>g.id===c.id&&(!stage||g.stage===stage||g.received))){ready();return}
-   }catch{}
-  }
-  msg.textContent=tr('Gift not synced yet. Check the public sync indicator before sharing.','礼物尚未同步，请检查同步状态。')
-  actions.append(button(tr('Retry','重试'),check))
- }
- check()
+ ready()
 }
 function decorate(item,row,d){
  const saved=records().filter(c=>c?.event===row.id&&c.date===d)
  const panel=document.createElement('aside')
  panel.append(button(tr('Write a letter','写信'),()=>makeCard(row,d)))
- for(const c of saved)panel.append(button(tr('Letter to ','致 ')+c.guest,()=>share(c)))
+ for(const c of saved)panel.append(button(tr('View letter · ','查看信件 · 致 ')+c.guest,()=>share(c)))
  for(const g of gifts(row).filter(g=>g.date===d)){
   const line=document.createElement('small')
   line.textContent='🎁 '+(saved.find(c=>c.id===g.id)?.guest||'#'+g.id.slice(0,5))+' · '+giftText(g)+' '
