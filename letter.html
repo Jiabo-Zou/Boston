@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>QxZ · Dinner</title>
+<!doctype html><html lang="en"><head><link rel="icon" href="online-rc.svg" type="image/svg+xml"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Online RC · Dinner</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:30px 0;background:radial-gradient(ellipse at top,#fffdf3,#ede5d6);color:#493b31;font:18px/1.5 Georgia,serif}
 main{width:min(90vw,410px);text-align:center;position:relative}
@@ -13,7 +13,7 @@ article{background:#fffdf6;padding:32px clamp(20px,6vw,44px);border:1px solid #d
 h1,footer{font:italic 27px/1.25 Georgia;color:#913f2e}small{letter-spacing:.18em;color:#7b7050}time{display:block;color:#365540;font-weight:bold}article p,article footer{animation:ink 1s .65s both}#again{border:none;background:none;text-decoration:underline;font-size:15px;margin-top:20px}
 @keyframes rise{from{opacity:0;transform:translateY(100px) scale(.84)}}@keyframes ink{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){*,:after{animation:none!important;transition:none!important}}
-</style></head><body><main><div id="envelope"><button id="seal"><span>♥</span><b></b></button><p id="hint">Tap to open</p></div><article hidden><small>QxZ · ♡</small><h1></h1><p id="message"></p><time></time><p id="where"></p><p id="end"></p><footer></footer></article><button id="again" hidden>Replay</button></main>
+</style></head><body><main><div id="envelope"><button id="seal"><span>♥</span><b></b></button><p id="hint">Tap to open</p></div><article hidden><small>Online RC · ♡</small><h1></h1><p id="message"></p><time></time><p id="where"></p><p id="end"></p><footer></footer></article><button id="again" hidden>Replay</button></main>
 <script>
 const $=x=>document.querySelector(x);
 try{
@@ -28,7 +28,7 @@ try{
  $('time').textContent=new Intl.DateTimeFormat(locale,{dateStyle:'full',timeStyle:'short'}).format(new Date(date));
  $('#where').textContent=place;
  $('#end').textContent=zh?(own?'愿你们共度美好时光。':'期待与你相见！'):(own?'Have a wonderful evening together.':'I hope to see you then.');
- $('footer').textContent=own?'QxZ':host;
+ $('footer').textContent=own?'Online RC':host;
  $('#again').textContent=zh?'重播':'Replay';
  $('#seal').onclick=()=>{document.body.classList.add('open');$('#seal').disabled=true;setTimeout(()=>{$('#envelope').hidden=true;$('article').hidden=$('#again').hidden=false;$('#again').focus({preventScroll:true})},matchMedia('(prefers-reduced-motion:reduce)').matches?0:1100)};
  $('#again').onclick=()=>{document.body.classList.remove('open');$('article').hidden=$('#again').hidden=true;$('#envelope').hidden=$('#seal').disabled=false;$('#seal').focus()};

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 82" role="img" aria-label="Online RC">
+<title>Online RC</title>
+<g fill="#234337" font-family="Arial, sans-serif" font-weight="900">
+<text x="2" y="31" font-size="39" letter-spacing="-2" textLength="115" lengthAdjust="spacingAndGlyphs">Online</text>
+<text x="0" y="78" font-size="55" letter-spacing="-3">RC</text>
+</g>
+<path fill="#ce562f" d="M80 57h38c-1 10-9 17-19 17S81 67 80 57Z"/>
+<path stroke="#ce562f" stroke-width="4" fill="none" stroke-linecap="round" d="M92 77h14M91 51c5-5-5-6 0-11m9 11c5-6-5-8 0-15m9 15c5-5-5-6 0-11"/>
+</svg>

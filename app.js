@@ -180,7 +180,7 @@ function invitationMarkup(subject,message,when,place,url,label){
  const safe=escapeHTML;
  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee3;padding:32px 12px"><tr><td align="center">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;background:#fffdf7;border:1px solid #e2d4bf"><tr><td align="center" style="padding:36px 20px;color:#463a31;font:18px/1.6 Georgia,serif">
- <div style="color:#914331;font:600 17px Georgia;letter-spacing:3px">QxZ &nbsp; ♥</div>
+ <div style="color:#914331;font:600 17px Georgia;letter-spacing:3px">Online RC &nbsp; ♥</div>
  <h1 style="font:italic 32px Georgia;color:#823e2e;margin:22px 0">${safe(subject)}</h1>
  <p>${safe(message)}</p>
  <p style="color:#37563f;font:16px/1.6 Arial,sans-serif"><strong>${safe(when)}</strong><br>${safe(place)}</p>
@@ -217,7 +217,7 @@ function showLetters(id,current){
    draft.href+='&body='+encodeURIComponent(plain);
    line.append(action('Download email (.eml)',()=>{
     const file=new Blob([invitationFile(people[i]?.email||'',subject,plain,markup)],{type:'message/rfc822'});
-    const a=el('a');a.href=URL.createObjectURL(file);a.download='QxZ-'+(i?'invitation-'+i:'organizer')+'.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    const a=el('a');a.href=URL.createObjectURL(file);a.download='Online RC-'+(i?'invitation-'+i:'organizer')+'.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
    }));
    line.append(draft,action('Copy link',async()=>{try{await navigator.clipboard.writeText(url);$('#letterNotice').textContent='Link copied'}catch{prompt('Copy link',url)}}))
   });
