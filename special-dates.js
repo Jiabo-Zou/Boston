@@ -98,7 +98,10 @@ function makeCard(row,date,old=null){
  }
  if(old){
   f.kind.value=old.kind;f.host.value=old.host;f.guest.value=old.guest;f.where.value=old.where||''
-  f.gift.value=old.gift||'';f.gift.parentElement.hidden=true
+  const current=gifts(readDates().find(x=>x.id===row.id)||{}).find(g=>g.id===old.id)
+  f.gift.value=current?(current.arrived?'arrived':current.stage||'sent'):old.gift||''
+  f.gift.disabled=!!current?.received
+  if(f.gift.value)f.gift.options[0].disabled=true
   form.querySelector('button[type=submit]').textContent=tr('Save letter','保存信件')
   form.querySelector('small').textContent=tr('Editing updates your local copy. Share the new link again. Existing links and scheduled emails keep the original text.','修改仅更新本机副本。请重新分享新链接，旧链接和已定时的邮件仍保留原文。')
  }
@@ -109,15 +112,19 @@ function makeCard(row,date,old=null){
   const c={id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
-  if(!old&&c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,stage:c.gift,arrived:c.gift==='arrived'}]}))){
-    warn.textContent=tr('Sync unavailable. Retry shortly.','同步失败，请稍后重试。');return
+  const giftChanged=!!c.gift&&(!old||old.gift!==c.gift)
+  if(c.gift){
+   const current=gifts(readDates().find(x=>x.id===row.id)||{}).find(g=>g.id===c.id)
+   if(!current||(!current.received&&giftChanged)){
+    write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x).filter(g=>g.id!==c.id),{...current,id:c.id,date,stage:c.gift,arrived:c.gift==='arrived'}]}))
+   }
   }
   let saved=true
   try{localStorage.setItem(recordsKey,JSON.stringify([c,...records().filter(x=>x?.id!==c.id)]))}catch{
    if(old){warn.textContent=tr('Could not save edits. Check browser storage.','无法保存更改，请检查浏览器存储空间。');return}
    saved=false
   }
-  draw();share(c,saved,old?null:c.gift)
+  draw();share(c,saved,giftChanged?c.gift:null)
  }
  if(!studio.open)studio.showModal()
  studio.scrollTop=0
@@ -152,6 +159,7 @@ function schedule(actions,c,link){
  hour.onchange=zone.onchange=update;update()
 }
 function share(c,saved=true,stage=''){
+ c={...c,v:5}
  studio.innerHTML='<button class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; '+tr('LETTER','信件')+'</small><h2></h2><p role="status"></p><div></div>'
  studio.querySelector('h2').textContent=c.name+' · '+c.guest
  studio.querySelector('.exit').onclick=()=>studio.close()
@@ -177,6 +185,12 @@ function share(c,saved=true,stage=''){
     try{await navigator.clipboard.writeText(link);copy.textContent=tr('Copied!','已复制')}
     catch{const field=document.createElement('textarea');field.value=link;actions.append(field);field.select()}
   })
+  if(c.gift){
+   const status=button(tr('Edit gift status','修改礼物状态'),()=>{makeCard({id:c.event,name:c.name},c.date,c);studio.querySelector('[name=gift]').focus()})
+   paper.after(status)
+   const receipt=localReply(c)
+   if(receipt)status.after(document.createTextNode(receipt))
+  }
   actions.replaceChildren(button(tr('Edit letter','编辑信件'),()=>makeCard({id:c.event,name:c.name},c.date,c)),preview,copy,mail)
   studio.scrollTop=0
   schedule(actions,c,link)
@@ -186,23 +200,41 @@ function share(c,saved=true,stage=''){
  if(!studio.open)studio.showModal()
  ready()
 }
+function localReply(c){
+ try{
+  const v=localStorage.getItem('rc-reply-'+c.id)
+  return v==='received'?tr('Received, thank you!','收到了，谢谢你！'):v==='waiting'?tr('Not yet','还没收到'):''
+ }catch{return ''}
+}
 function decorate(item,row,d){
  const saved=records().filter(c=>c?.event===row.id&&c.date===d)
  const panel=document.createElement('aside')
  panel.append(button(tr('Write a letter','写信'),()=>makeCard(row,d)))
- for(const c of saved)panel.append(button(tr('View letter · ','查看信件 · 致 ')+c.guest,()=>share(c)))
+ for(const c of saved){
+  panel.append(button(tr('View letter · ','查看信件 · 致 ')+c.guest,()=>share(c)))
+  if(c.gift){
+   const status=button(tr('Edit gift status','修改礼物状态'),()=>{makeCard(row,d,c);studio.querySelector('[name=gift]').focus()})
+   panel.append(status)
+   const fallback=localReply(c)
+   if(fallback||!gifts(row).some(g=>g.id===c.id)){
+    const line=document.createElement('small')
+    line.textContent='🎁 '+c.guest+' · '+(fallback||giftText({stage:c.gift,arrived:c.gift==='arrived'}))
+    panel.append(line)
+   }
+  }
+ }
  for(const g of gifts(row).filter(g=>g.date===d)){
   const line=document.createElement('small')
   line.textContent='🎁 '+(saved.find(c=>c.id===g.id)?.guest||'#'+g.id.slice(0,5))+' · '+giftText(g)+' '
   if(g.waiting&&!g.received)line.append(document.createTextNode(tr(' · Recipient: Not yet',' · 对方：还没收到')))
-  if(g.stage==='preparing'&&!g.arrived&&!g.received){
+  if(!saved.some(c=>c.id===g.id)&&g.stage==='preparing'&&!g.arrived&&!g.received){
    line.append(button(tr('Mark on its way','标记为已寄出'),()=>{
     if(!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,stage:'sent'}:v)})))return
     const card=saved.find(c=>c.id===g.id)
     if(card)share(card,true,'sent')
     else el('[role=status]').textContent=tr('Status updated. Open the letter on the device where it was created to share it.','状态已更新，请在创建信件的设备上分享。')
    }))
-  }else if(!g.arrived&&!g.received)line.append(button(tr('Mark arrived','标记送达'),()=>write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,arrived:true}:v)}))))
+  }else if(!saved.some(c=>c.id===g.id)&&!g.arrived&&!g.received)line.append(button(tr('Mark arrived','标记送达'),()=>write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,arrived:true}:v)}))))
   panel.append(line)
  }
  item.append(panel)

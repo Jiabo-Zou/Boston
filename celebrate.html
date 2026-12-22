@@ -29,12 +29,24 @@ small{display:block;margin:12px;color:#71634f}
 <body><main><header>ONLINE RC</header><button id="open" hidden><span></span></button>
 <article hidden><div id="kind"></div><h1 tabindex="-1"></h1><div id="date"></div><strong id="where"></strong>
 <p id="to"></p><p id="note"></p><p id="from"></p>
-<section hidden><div aria-hidden="true">🎁</div><p id="status" role="status"></p><div id="answer" hidden><p></p><button id="waiting"></button> <button id="receive"></button></div><small></small></section></article>
+<section hidden><div aria-hidden="true">🎁</div><p id="status" role="status"></p><div id="answer" hidden><p></p><button id="waiting"></button> <button id="receive"></button></div><small></small><div id="fallback" hidden><p></p><button id="copy"></button><textarea readonly hidden></textarea></div></section></article>
 <footer></footer></main>
 <script>
 const $=s=>document.querySelector(s),api='https://qxz-boston-shared.safesole256.chatgpt.site/collection'
 let c,timer,working=false
 const tr=(en,zh)=>c.zh?zh:en
+function fallback(mark){
+ if(!mark)return
+ const url=new URL(location.href)
+ url.hash=encodeURIComponent(JSON.stringify({reply:mark,id:c.id,zh:c.zh}))
+ $('#fallback').hidden=false
+ $('#fallback p').textContent=tr('Not synced. Send this reply link back to the sender to record your answer.','未同步。请把回复链接发给寄件人，以便记录你的回复。')
+ $('#copy').textContent=tr('Copy reply link','复制回复链接')
+ $('#copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(url.href);$('#copy').textContent=tr('Copied','已复制')}
+  catch{const area=$('textarea');area.hidden=false;area.value=url.href;area.select()}
+ }
+}
 function display(g){
  $('#status').textContent=g.received?tr('Thank you! Gift received on ','谢谢你！已确认收礼 · ')+new Date(g.received).toLocaleDateString():g.arrived?tr('Your gift has arrived!','你的礼物已送达！'):g.stage==='preparing'?tr('Your gift is being prepared.','礼物正在准备中。'):tr('A gift is on its way to you.','有一份礼物正在向你奔来。')
  $('#answer').hidden=!!g.received
@@ -56,8 +68,8 @@ async function sync(mark="",attempt=0){
    const {rev,state}=await res.json()
    const row=state['qxz-local-catalog']?.specialDates?.find(x=>x.id===c.event)
    const gift=row?.gifts?.find(g=>g.id===c.id)
-   if(!gift){$('#status').textContent=tr('Gift record unavailable.','未找到礼物记录。');$('#answer').hidden=true;return}
-   if(gift.received||!mark||(mark==='waiting'&&gift.waiting)){display(gift);return}
+   if(!gift){fallback(mark);return}
+   if(gift.received||!mark||(mark==='waiting'&&gift.waiting)){if(mark||gift.received)$('#fallback').hidden=true;display(gift);return}
    if(i===2)throw Error()
    gift[mark]=new Date().toISOString()
    if(mark==='received')delete gift.waiting
@@ -65,11 +77,22 @@ async function sync(mark="",attempt=0){
    if(!save.ok&&save.status!==409)throw Error()
   }
  }catch{
+  fallback(mark)
   $('small').textContent=tr('Could not verify the update. Check your connection and retry.','暂时无法确认更新，请检查网络后重试。')
  }finally{working=false;$('#waiting').disabled=false;$('#receive').disabled=false}
 }
 try{
  c=JSON.parse(decodeURIComponent(location.hash.slice(1)))
+ if(['received','waiting'].includes(c.reply)&&/^[a-f0-9-]{36}$/i.test(c.id)){
+  const card=JSON.parse(localStorage.getItem('online-rc-sent-letters')||'[]').find(x=>x.id===c.id)
+  if(!card)$('footer').textContent=tr('Open this reply on the device and browser that created the letter.','请在创建信件的设备和浏览器中打开本回复。')
+  else{
+   const key='rc-reply-'+c.id
+   const reply=localStorage.getItem(key)==='received'?'received':c.reply
+   $('footer').textContent=card.name+' · '+card.guest+' · '+(reply==='received'?tr('Received, thank you!','收到了，谢谢你！'):tr('Not yet','还没收到'))
+   if(confirm(tr('Save this reply on this device?','在本机保存此回复吗？')))localStorage.setItem(key,reply)
+  }
+ }else{
  if(!['guest','host','name','date','note','id','event'].every(k=>typeof c[k]==='string'&&c[k].length>0))throw Error()
  document.documentElement.lang=c.zh?'zh-CN':'en'
  $('#open').hidden=false
@@ -92,11 +115,12 @@ try{
     $('#waiting').onclick=()=>sync('waiting')
     $('#receive').textContent=tr('Received, thank you!','收到了，谢谢你！')
     $('#receive').onclick=()=>{if(confirm(tr('Confirm you received the gift?','确认已收到礼物？')))sync('received')}
-    $('#status').textContent=tr('Checking gift status…','正在查询礼物状态…')
+    display({stage:c.gift,arrived:c.gift==='arrived'})
     timer=setInterval(()=>{if(!document.hidden)sync()},10000)
     sync()
    }
   },matchMedia('(prefers-reduced-motion:reduce)').matches?0:500)
  }
+}
 }catch{$('footer').textContent='Please open the complete letter link. 请打开完整信件链接。'}
 </script></body></html>
