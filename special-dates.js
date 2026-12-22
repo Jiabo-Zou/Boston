@@ -63,7 +63,7 @@ function records(){
  try{const a=JSON.parse(localStorage.getItem(recordsKey));return Array.isArray(a)?a:[]}catch{return []}
 }
 function giftText(g){
- return g.received?tr('Received · ','已签收 · ')+new Date(g.received).toLocaleDateString():g.arrived?tr('Gift arrived','礼物已送达'):tr('On its way','礼物在路上')
+ return g.received?tr('Received, thank you! · ','收到了，谢谢你！ · ')+new Date(g.received).toLocaleDateString():g.arrived?tr('Gift arrived','礼物已送达'):g.stage==='preparing'?tr('In progress','准备中'):tr('On its way','礼物在路上')
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
@@ -83,7 +83,7 @@ function makeCard(row,date){
  <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
  <label hidden>${tr('Time and meeting place','时间和地点')}<input name="where" maxlength="130"></label>
  <label>${tr('Your message','留言')}<textarea name="note" rows="4" maxlength="450" required></textarea></label>
- <label>${tr('Gift','礼物')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="sent">${tr('On its way','礼物在路上')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
+ <label>${tr('Gift','礼物')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','礼物在路上')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
  <button type="submit">${tr('Create letter','生成信件')}</button><p role="status"></p></form>`
  studio.querySelector('h2').textContent=row.name
@@ -103,16 +103,45 @@ function makeCard(row,date){
   const c={id:crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
-  if(c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,arrived:c.gift==='arrived'}]}))){
+  if(c.gift&&!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:[...gifts(x),{id:c.id,date,stage:c.gift,arrived:c.gift==='arrived'}]}))){
     warn.textContent=tr('Sync unavailable. Retry shortly.','同步失败，请稍后重试。');return
   }
   let saved=true
   try{localStorage.setItem(recordsKey,JSON.stringify([c,...records()]))}catch{saved=false}
-  draw();share(c,saved)
+  draw();share(c,saved,c.gift)
  }
  studio.showModal()
 }
-function share(c,saved=true){
+function schedule(actions,c,link){
+ const area=document.createElement('details')
+ area.style.cssText='margin:15px 0;border-top:1px solid #ddd3c5;padding-top:14px'
+ area.innerHTML=`<summary style="cursor:pointer">${tr('Schedule with Gmail','使用 Gmail 定时发送')}</summary>
+ <label>${tr('Send time','发送时间')}<select><option value="0">${tr('12:00 AM · Start of the date','凌晨 00:00 · 当天开始')}</option><option value="12">${tr('12:00 PM · Noon','中午 12:00')}</option></select></label>
+ <label>${tr('Time zone','时区')}<select></select></label><p></p>
+ <small>${tr('In Gmail, choose Schedule send → Pick date & time. Confirm it there, using the time shown for your device if Gmail uses the same time zone. Delivery may be a few minutes late. Cancel any scheduled copy before sending early.','在 Gmail 中选择定时发送 → 选择日期和时间，在那里确认。若 Gmail 与设备时区一致，请用下方本机时间。邮件可能延迟几分钟。提前发送前请先取消原定时邮件。')}</small><br>`
+ actions.append(area)
+ const [hour,zone]=area.querySelectorAll('select')
+ const local=Intl.DateTimeFormat().resolvedOptions().timeZone
+ const zones=new Set([local,'America/New_York','Asia/Shanghai','UTC',...(Intl.supportedValuesOf?.('timeZone')||[])])
+ for(const name of zones)zone.add(new Option(name,name))
+ const gmail=button(tr('Open Gmail draft','打开 Gmail 草稿'),()=>{
+  const url=new URL('https://mail.google.com/mail/')
+  url.search=new URLSearchParams({view:'cm',fs:'1',su:c.name+' · Online RC',body:tr('A letter for you','给你的一封信')+'\n\n'+link})
+  window.open(url.href,'_blank','noopener,noreferrer')
+ })
+ area.append(gmail)
+ function update(){
+  const goal=Date.parse(c.date+'T'+hour.value.padStart(2,'0')+':00:00Z')
+  const format=new Intl.DateTimeFormat('sv-SE',{timeZone:zone.value,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  const wall=t=>Date.parse(format.format(t).replace(' ','T')+':00Z')
+  let at=goal
+  for(let i=0;i<4;i++)at+=goal-wall(at)
+  gmail.disabled=at<=Date.now()||wall(at)!==goal
+  area.querySelector('p').textContent=gmail.disabled?tr('This time has passed or is unavailable.','该时间已过或不可用。'):format.format(at)+' '+zone.value+' · '+tr('On your device: ','本机时间：')+new Date(at).toLocaleString()+' '+local
+ }
+ hour.onchange=zone.onchange=update;update()
+}
+function share(c,saved=true,stage=''){
  studio.innerHTML='<button class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; '+tr('LETTER','信件')+'</small><h2></h2><p role="status"></p><div></div>'
  studio.querySelector('h2').textContent=c.name+' · '+c.guest
  studio.querySelector('.exit').onclick=()=>studio.close()
@@ -120,6 +149,11 @@ function share(c,saved=true){
  const link=letterLink(c)
  function ready(){
   msg.textContent=saved?tr('Saved on this device. Share the link or open an email draft.','已保存到本机。可分享链接或打开邮件草稿。'):tr('Could not save a copy. Keep this link.','无法保存副本，请保留链接。')
+  if(stage==='preparing'||stage==='sent'){
+   const prompt=document.createElement('h3')
+   prompt.textContent=(stage==='preparing'?tr('Gift in progress','礼物准备中'):tr('Gift on its way','礼物已寄出'))+tr(' · Send the letter now?',' · 现在发送信件吗？')
+   msg.before(prompt)
+  }
   const preview=document.createElement('a');preview.href=link;preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Open letter','查看信件')
   const mail=document.createElement('a')
   mail.textContent=tr('Email draft','邮件草稿')
@@ -129,6 +163,8 @@ function share(c,saved=true){
     catch{const field=document.createElement('textarea');field.value=link;actions.append(field);field.select()}
   })
   actions.replaceChildren(preview,copy,mail)
+  schedule(actions,c,link)
+  actions.append(button(tr('Later','稍后再说'),()=>studio.close()))
   if(navigator.share)actions.append(button(tr('Share','分享'),()=>navigator.share({title:c.name,url:link}).catch(()=>{})))
  }
  if(!studio.open)studio.showModal()
@@ -142,7 +178,7 @@ function share(c,saved=true){
    try{
     const data=await fetch(backend,{cache:'no-store',signal:AbortSignal.timeout(4500)}).then(r=>r.json())
     const row=data.state['qxz-local-catalog'][key].find(x=>x.id===c.event)
-    if(row&&gifts(row).some(g=>g.id===c.id)){ready();return}
+    if(row&&gifts(row).some(g=>g.id===c.id&&(!stage||g.stage===stage||g.received))){ready();return}
    }catch{}
   }
   msg.textContent=tr('Gift not synced yet. Check the public sync indicator before sharing.','礼物尚未同步，请检查同步状态。')
@@ -158,7 +194,15 @@ function decorate(item,row,d){
  for(const g of gifts(row).filter(g=>g.date===d)){
   const line=document.createElement('small')
   line.textContent='🎁 '+(saved.find(c=>c.id===g.id)?.guest||'#'+g.id.slice(0,5))+' · '+giftText(g)+' '
-  if(!g.arrived&&!g.received)line.append(button(tr('Mark arrived','标记送达'),()=>write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,arrived:true}:v)}))))
+  if(g.waiting&&!g.received)line.append(document.createTextNode(tr(' · Recipient: Not yet',' · 对方：还没收到')))
+  if(g.stage==='preparing'&&!g.arrived&&!g.received){
+   line.append(button(tr('Mark on its way','标记为已寄出'),()=>{
+    if(!write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,stage:'sent'}:v)})))return
+    const card=saved.find(c=>c.id===g.id)
+    if(card)share(card,true,'sent')
+    else el('[role=status]').textContent=tr('Status updated. Open the letter on the device where it was created to share it.','状态已更新，请在创建信件的设备上分享。')
+   }))
+  }else if(!g.arrived&&!g.received)line.append(button(tr('Mark arrived','标记送达'),()=>write(rows=>rows.map(x=>x.id!==row.id?x:{...x,gifts:gifts(x).map(v=>v.id===g.id?{...v,arrived:true}:v)}))))
   panel.append(line)
  }
  item.append(panel)
