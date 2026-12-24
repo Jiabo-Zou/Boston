@@ -543,15 +543,15 @@ function unwrap(card,t,reveal) {
    const began=performance.now()
    function fly(now){
     if(!no.isConnected)return
-    const t=still?1:Math.min(1,Math.max(0,(now-began)/760))
-    const k=t*t*(3-2*t)
+    const progressRatio=still?1:Math.min(1,Math.max(0,(now-began)/760))
+    const k=progressRatio*progressRatio*(3-2*progressRatio)
     const dest=yes.getBoundingClientRect()
     const x=dest.left+dest.width/2-src.left-src.width/2
     const y=dest.top+dest.height/2-src.top-src.height/2
     const lift=4*k*(1-k)*Math.min(68,src.top*.45)
     no.style.transform='translate('+x*k+'px,'+(y*k-lift)+'px) scale('+(1-.9*k*k)+')'
-    no.style.opacity=Math.min(1,(1-t)*4)
-    if(t<1){requestAnimationFrame(fly);return}
+    no.style.opacity=Math.min(1,(1-progressRatio)*4)
+    if(progressRatio<1){requestAnimationFrame(fly);return}
     no.remove()
     field.classList.remove('compact')
     field.classList.add('merged')
