@@ -80,7 +80,6 @@ function unwrap(card,t,reveal) {
    if(accent)el(h,'em','',' '+accent)
   }
  }
- const hint=text=>el(scene,'p','hint',text)
  function go(n){
   if(n<0||n>=ids.length)return
   onStoryResize=null;clearFire?.();clearFire=null
@@ -446,7 +445,7 @@ function unwrap(card,t,reveal) {
    el(response,'h2','','You said yes!')
    const love=el(response,'p','love-note','Love you ')
 
-   const finish=button(ask,'choice primary',t('See our keepsake ›','查看我们的纪念册 ›'),advance)
+   const finish=button(ask,'choice primary',t('View letter ›','查看信件 ›'),advance)
    finish.focus({preventScroll:true})
    next.setAttribute('aria-label',t('Finish','完成'))
    cue.hidden=false
@@ -535,38 +534,12 @@ function unwrap(card,t,reveal) {
  function end(){
   el(scene,'div','moon','☽')
   heading(t('From ','来自 ')+host,t('For ','致 ')+guest)
-  hint(t('The end · A little piece of us to keep','故事到这里，回忆留给你。'))
   const paper=el(scene,'div','sheet paper-copy')
   for(const line of [$('#to').textContent,card.note,card.where].filter(Boolean))el(paper,'p','',line)
   el(paper,'p','signature','— '+host)
   const actions=el(scene,'div','downloads')
-  const download=button(actions,'choice primary',t('↓  Download keepsake','↓  下载纪念册'),async()=>{
-   download.disabled=true
-   status.textContent=t('Preparing your keepsake…','正在准备纪念册…')
-   try{
-    const doc=document.implementation.createHTMLDocument(card.name)
-    doc.documentElement.lang=card.zh?'zh-CN':'en'
-    const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');doc.head.prepend(charset)
-    const viewport=el(doc.head,'meta');viewport.name='viewport';viewport.content='width=device-width,initial-scale=1'
-    const meta=el(doc.head,'meta');meta.name='referrer';meta.content='no-referrer'
-    el(doc.head,'style','',`body{max-width:700px;margin:6vh auto;padding:24px;background:#fffaf0;color:#202538;font:20px/1.55 Georgia;overflow-wrap:anywhere}h1,h2,header{text-align:center}header{color:#845c23}p{white-space:pre-wrap}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}figure{margin:0;background:white;padding:12px;text-align:center;break-inside:avoid;font-style:italic}img{width:100%;height:auto}a{font:12px system-ui;margin:4px;color:#756242}aside{padding:16px;background:#f7edd7;text-align:center}footer{text-align:right;font-style:italic}`)
-    const page=doc.body
-    el(page,'header','',card.name+' · '+card.date)
-    el(page,'h1','',guest)
-    for(const text of [$('#to').textContent,card.note,card.where])if(text)el(page,'p','',text)
-    el(page,'footer','','— '+host)
-    el(page,'h2','',t('From the heart','来自心底'))
-    for(const text of wishes)el(page,'p','','✦  '+text)
-    el(page,'aside','',surprise)
-    el(page,'p','',finalWish)
-    saveFile('<!doctype html>'+doc.documentElement.outerHTML,'text/html','Online-RC.html')
-    status.textContent=t('Open the downloaded HTML in a browser, even offline.','下载的 HTML 可以用浏览器离线打开。')
-   }catch{status.textContent=t('Could not create this file. Try downloading the letter.','纪念册生成失败，请尝试下载信件。')}
-   finally{download.disabled=false}
-  })
   button(actions,'choice',t('↓  Letter only (.txt)','↓  仅下载信件 (.txt)'),()=>saveFile([card.name,card.date,card.where,$('#to').textContent,card.note,'— '+host].filter(Boolean).join('\n\n'),'text/plain','Letter.txt'))
   scene.querySelector('.paper-copy').before(actions)
-  const status=hint('');actions.after(status);status.setAttribute('role','status')
   if(card.gift||(card.v===6&&!card.preview)){
    if(!started){started=true;reveal()}
    scene.append($('section'))
