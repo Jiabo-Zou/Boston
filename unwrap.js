@@ -18,12 +18,13 @@ function unwrap(card,t,reveal) {
  }
  const sample=(xs,fallback)=>fallback.map((str,i)=>typeof xs?.[i]==='string'&&xs[i].trim()?xs[i]:str)
  const wishes=sample(card.stars,t(['I love the way you laugh before you finish a story.','You always notice the little things.','I save the best part of my day to tell you.','Even a quiet walk feels like a date with you.'],['喜欢你故事没讲完就先笑了。','你总能注意到小细节。','每天最有意思的事，我都想留着讲给你听。','一起散步也像一场约会。']))
- const labels=t(['When you miss me','When you feel low','When sleep won’t come'],['想我的时候','心情不好的时候','睡不着的时候'])
- const notes=sample(card.later,t(['Look for the moon. If we both look up tonight, the distance between us gets a little smaller.','I’m saving you a long hug. Tell me the messy version of your day. I want to hear it all.','Picture us on a quiet train by the sea. You take the window. I’ll wake you at our stop.'],['今晚一起抬头看看月亮吧，这样我们就离得近一点了。','给你攒了一个很久很久的拥抱。今天的委屈慢慢讲给我听吧。','想象我们坐在海边的小火车上。你靠窗睡吧，到站我叫你。']))
- const photos=[card.photo,...(Array.isArray(card.album)?card.album:[])].filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,4)
+ const holiday=/christmas|圣诞/i.test(card.name)?t('Merry Christmas','圣诞快乐'):t('Happy Holidays','节日快乐')
+ const surprise=card.secret||t('May your days be warm and your nights full of little wonders. A mystery gift is waiting for you.','愿你的每一天都温暖，每个夜晚都有小惊喜。一份神秘礼物正等着你。')
+ const photos=[card.photo,...(Array.isArray(card.album)?card.album:[])].filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,12)
+ if(card.preview&&card.id==='sample')photos.unshift('qxz-sunset.jpg')
  if(!photos.length)photos.push('qxz-sunset.jpg')
- const ids=[jar,letter,film,stars,later,ticket,question,end]
- let index=-1,epoch=0,lit=new Set(),seen=new Set(),frame=0,opened=false,uncovered=false,answer='',started=false,released=false
+ const ids=[jar,letter,film,stars,ticket,question,end]
+ let index=-1,epoch=0,lit=new Set(),frame=0,uncovered=false,started=false
  const after=(ms,fn)=>{
   const version=epoch
   setTimeout(()=>{if(version===epoch)fn()},still?0:ms)
@@ -53,8 +54,37 @@ function unwrap(card,t,reveal) {
  const scene=el(root,'div');scene.id='scene';scene.tabIndex=-1
  const bar=el(root,'div','bar')
  const back=button(bar,'pill back','‹',()=>go(index-1),t('Back','上一步'))
- const tip=el(bar,'span')
- const next=button(bar,'pill','',()=>go(index+1))
+ let paused=false,pending=null,lastTick=performance.now()
+ const pause=button(bar,'pause','',()=>{
+  paused=!paused
+  refresh()
+ })
+ const next=button(bar,'pill back','›',()=>go(index+1),t('Next scene','下一幕'))
+ function refresh(){
+  pause.textContent=paused?t('▶  Resume','▶  继续'):t('Ⅱ  Pause','Ⅱ  暂停')
+  pause.setAttribute('aria-pressed',String(paused))
+ }
+ function advance(){
+  if(!still)scene.animate([{opacity:1},{opacity:0,transform:'translateY(-8px)'}],{duration:330,easing:'ease-in'})
+  after(320,()=>go(index+1))
+ }
+ function queue(ms,fn=advance){
+  pending={left:ms,fn}
+  lastTick=performance.now()
+ }
+ function tick(){
+  const now=performance.now()
+  if(pending&&!paused&&!document.hidden&&!$('dialog[open]')){
+   pending.left-=Math.min(now-lastTick,300)
+   if(pending.left<=0){
+    const fn=pending.fn
+    pending=null;fn()
+   }
+  }
+  lastTick=now
+ }
+ setInterval(tick,80)
+ function reading(text){return Math.max(5200,Math.min(60000,2400+text.length*(card.zh?260:68)))}
  const heading=(small,title,accent)=>{
   el(scene,'p','kicker',small)
   if(title){
@@ -63,19 +93,22 @@ function unwrap(card,t,reveal) {
   }
  }
  const hint=text=>el(scene,'p','hint',text)
- const proceed=()=>{next.textContent=t('Continue  ›','继续  ›')}
- const skip=()=>{next.textContent=t('Skip  ›','跳过  ›')}
+ let restoreSeal
  function go(n){
+  if(restoreSeal){restoreSeal();restoreSeal=null}
   if(n<0||n>=ids.length)return
+  pending=null
   index=n;epoch++
-  progress.hidden=by.hidden=false;bar.hidden=n===7
+  progress.hidden=by.hidden=false;bar.hidden=n===ids.length-1
   back.style.visibility=n?'visible':'hidden'
-  tip.textContent=[1,2,3].includes(n)?t('tap to explore','轻触探索'):''
+  refresh()
+  pause.hidden=n===5
+  next.setAttribute('aria-label',n===5?t('Skip question','跳过问题'):t('Next scene','下一幕'))
   ticks.forEach((tick,i)=>tick.classList.toggle('passed',i<=n))
   if(scene.querySelector('section'))$('article').append(scene.querySelector('section'))
   scene.className='';scene.replaceChildren();scene.onclick=null
   void scene.offsetWidth;scene.className='enter'
-  proceed();ids[n]()
+  ids[n]()
   scene.focus({preventScroll:true});scene.style.outline='none';window.scrollTo(0,0)
  }
  function modal(title,text){
@@ -97,7 +130,7 @@ function unwrap(card,t,reveal) {
   el(top,'p','kicker',t('A surprise for you','为你准备的惊喜'))
   el(top,'h2','',guest)
   el(top,'p','hint',host+t(' put this together just for you',' 为你精心准备'))
-  const b=button(scene,'','',null,t('Hold and release to unwrap','长按后松开拆礼物'))
+  const b=button(scene,'','',null,t('Tap to unwrap','轻触打开礼盒'))
   b.id='present'
   b.innerHTML=`<span class="parcel" aria-hidden="true">
     <span class="package"></span><span class="monogram"></span>
@@ -114,53 +147,31 @@ function unwrap(card,t,reveal) {
   $('.monogram').textContent=initial
   $('.tag span').textContent=t('To ','致 ')+guest
   $('.tag span+span').textContent=t('from ','来自 ')+host
-  const instruction=el(scene,'div'),meter=el(el(instruction,'div','meter'),'i')
-  const cue=el(instruction,'p');cue.id='cue';cue.setAttribute('aria-live','polite')
-  const wait=t('Press and hold the box','长按礼盒')
-  cue.textContent=wait
-  let start=0,ready=false,done=false
-  function hold(){
-   if(start||done)return
-   cue.textContent=wait;start=performance.now();b.className='held'
-   const advance=()=>{
-    if(!start||done)return
-    const ratio=Math.min((performance.now()-start)/1420,1)
-    meter.style.transform='scaleX('+ratio+')'
-    if(ratio<1)requestAnimationFrame(advance)
-    else {ready=true;cue.textContent=t('Now release ✨','现在松开 ✨')}
-   }
-   advance()
+  const cue=button(scene,'pill',t('Tap to unwrap','轻触打开礼盒'),unpack)
+  b.onclick=unpack
+  function unpack(){
+   if(b.disabled)return
+   b.disabled=cue.disabled=true;cue.style.opacity=0
+   b.className='held'
+   after(1130,()=>{
+    b.className='depart';scene.classList.add('leaving')
+    after(1670,()=>go(0))
+   })
   }
-  function reset(){
-   if(done)return
-   start=0;ready=false;b.className='';cue.textContent=wait;meter.style.transform='scaleX(0)'
-  }
-  function release(){
-   if(done)return
-   if(!ready&&!still){reset();cue.textContent=t('Keep holding until the bar fills','请长按至进度条填满');return}
-   done=true;b.className='depart';scene.classList.add('leaving')
-   after(1750,()=>go(0))
-  }
-  b.onpointerdown=e=>{if(e.isPrimary&&e.button===0){b.setPointerCapture(e.pointerId);hold()}}
-  b.onpointerup=e=>{if(e.isPrimary)release()}
-  b.onpointercancel=b.onblur=reset
-  b.oncontextmenu=e=>e.preventDefault()
-  b.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();hold()}}
-  b.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();release()}}
-  b.onclick=e=>{if(e.detail===0&&!start){ready=true;release()}}
  }
  function jar(){
   heading(t('A surprise for you','为你准备的惊喜'),card.name+' · '+guest)
-  const sub=hint(t('Tap the jar to free the fireflies','轻触玻璃瓶，放飞萤火虫'))
+  const sub=hint(t('A little light, just for you','把微光送给你'))
   const holder=el(scene,'div','centered')
   const glass=button(holder,'','',light,t('Release fireflies','放飞萤火虫'));glass.id='jar'
   for(let i=0;i<33;i++){
    el(glass,'i').style.cssText='left:'+(10+80*Math.random())+'%;top:'+(13+74*Math.random())+'%;animation-delay:-'+3*Math.random()+'s'
   }
-  if(released)light();else skip()
+  queue(1650,light)
   function light(){
    const version=epoch
-   released=true;glass.disabled=true;glass.className='released';sub.textContent=''
+   if(glass.disabled)return
+   pending=null;glass.disabled=true;glass.className='released';sub.textContent=''
    const canvas=el(scene,'canvas');canvas.id='fire'
    const ctx=canvas.getContext('2d'),w=canvas.width=740,h=canvas.height=240
    canvas.style.cssText='top:44%;height:auto;aspect-ratio:740/240'
@@ -186,61 +197,114 @@ function unwrap(card,t,reveal) {
     if(t<1)requestAnimationFrame(draw)
    }
    requestAnimationFrame(draw)
-   after(3070,()=>{sub.textContent=t('You were on my mind today.','今天，突然很想你。');proceed()})
+   after(3070,()=>{sub.textContent=t('You were on my mind today.','今天，突然很想你。');queue(2200)})
   }
  }
  function letter(){
   const area=el(scene,'div','centered')
   el(area,'p','kicker',t('A letter from ','来自 ')+host)
-  const seal=button(area,'','',()=>{seal.classList.add('broken');seal.disabled=true;after(830,read)},t('Open letter','拆信'))
-  seal.id='wax';el(seal,'b','',initial)
-  el(area,'p','hint',t('Tap to open','轻触拆开'))
-  function read(){
-   opened=true
-   area.replaceChildren()
-   const paper=el(area,'div','sheet');paper.tabIndex=0
-   el(paper,'div','kicker',card.name+' · '+card.date).style.color='#8b713b'
-   let delay=0
-   for(const line of [$('#to').textContent,...card.note.split('\n'),card.where].filter(Boolean)){
-    el(paper,'p','',line).style.animationDelay=(delay++*.34)+'s'
-   }
-   el(paper,'p','signature','— '+host).style.animationDelay=delay*.34+'s'
+  const seal=$('#open')
+  const open=seal.onclick
+  area.append(seal)
+  seal.hidden=false
+  const unfold=()=>{
+   if(seal.disabled)return
+   pending=null;seal.disabled=true;seal.classList.add('lift')
+   after(780,()=>{
+    seal.hidden=true;seal.disabled=false;seal.classList.remove('lift');seal.onclick=open
+    $('main').prepend(seal)
+    area.replaceChildren()
+    const paper=el(area,'div','sheet');paper.tabIndex=0
+    el(paper,'div','kicker',card.name+' · '+card.date)
+    let delay=0
+    for(const line of [$('#to').textContent,...card.note.split('\n'),card.where].filter(Boolean)){
+     el(paper,'p','',line).style.animationDelay=(delay++*.32)+'s'
+    }
+    el(paper,'p','signature','— '+host).style.animationDelay=delay*.32+'s'
+    const wait=reading(paper.textContent)
+    paper.onscroll=()=>queue(wait)
+    queue(wait+delay*320)
+   })
   }
-  if(opened)read()
+  seal.onclick=unfold
+  restoreSeal=()=>{
+   $('main').prepend(seal);seal.hidden=true;seal.onclick=open;seal.disabled=false;seal.classList.remove('lift')
+  }
+  queue(1600,unfold)
  }
  function film(){
   heading(t('Our memories','我们的回忆'),t('Moments','我们的'),t('of us','时光'))
-  const strip=el(scene,'div','film')
-  const photo=el(strip,'img')
-  photo.referrerPolicy='no-referrer'
-  photo.alt=t('Memory','照片')
-  const number=el(strip,'span')
-  button(strip,'expand','⤢',()=>{const img=el(modal(''),'img');img.referrerPolicy='no-referrer';img.src=photo.src;img.alt=photo.alt},t('Enlarge photo','放大照片'))
-  const caption=el(scene,'p','caption')
-  function display(){
-   photo.onerror=()=>{photo.onerror=null;photo.src='qxz-sunset.jpg';caption.textContent=t('Photo unavailable','照片暂时无法显示')}
-   photo.src=photos[frame]
-   number.textContent='▸ '+(frame+1)+' / '+photos.length
-   caption.textContent=card.captions?.[frame]||t('A little moment worth keeping','想珍藏的瞬间')
-   if(!still)photo.animate([{opacity:.1,transform:'translateX(32px)'},{opacity:1,transform:'none'}],{duration:460})
+  const view=el(scene,'div','album-view')
+  const tools=el(scene,'div','photo-tools')
+  const prev=button(tools,'pill back','‹',()=>display(frame-1),t('Previous photo','上一张'))
+  const count=el(tools,'span')
+  const forward=button(tools,'pill back','›',()=>display(frame+1),t('Next photo or photo wall','下一张或照片墙'))
+  function zoom(i){
+   const d=modal('',null)
+   const img=el(d,'img');img.referrerPolicy='no-referrer';img.alt=caption(i);img.src=photos[i]
+   el(d,'p','caption',caption(i));credit(d,i)
   }
-  display()
-  if(photos.length>1){
-   const advance=()=>{frame=(frame+1)%photos.length;display()}
-   button(scene,'pill',t('Next photo ›','下一张 ›'),advance)
-   photo.onclick=advance;photo.style.cursor='pointer'
+  function display(i){
+   frame=Math.min(photos.length,Math.max(0,i))
+   view.replaceChildren()
+   prev.disabled=frame===0
+   forward.disabled=frame===photos.length
+   if(frame===photos.length){
+    count.textContent=t('Our photo wall','我们的照片墙')
+    const wall=el(view,'div','photo-wall')
+    photos.forEach((url,n)=>{
+     const tile=el(wall,'div','tile')
+     const zoomPhoto=button(tile,'tile-picture','',()=>zoom(n))
+     tile.style.animationDelay=n*.12+'s'
+     const pic=el(zoomPhoto,'img')
+     pic.referrerPolicy='no-referrer';pic.alt=caption(n);pic.src=url
+     el(zoomPhoto,'span','',caption(n))
+     credit(tile,n)
+    })
+    queue(5600+photos.length*560);return
+   }
+   count.textContent=(i+1)+' / '+photos.length
+   const strip=el(view,'div','film enter')
+   const photo=el(strip,'img')
+   const label=el(view,'p','caption',caption(i))
+   photo.referrerPolicy='no-referrer';photo.alt=caption(i)
+   photo.onerror=()=>{label.textContent=t('Photo unavailable','照片暂时无法显示')}
+   photo.src=photos[i]
+   credit(view,i)
+   photo.onclick=()=>zoom(i);photo.style.cursor='zoom-in'
+   button(strip,'expand','⤢',()=>zoom(i),t('Enlarge photo','放大照片'))
    let x
    photo.ontouchstart=e=>x=e.touches[0].clientX
-   photo.ontouchend=e=>{if(Math.abs(x-e.changedTouches[0].clientX)>40)advance()}
+   photo.ontouchend=e=>{
+    const dx=e.changedTouches[0].clientX-x
+    if(Math.abs(dx)>45){e.preventDefault();display(frame+(dx<0?1:-1))}
+   }
+   queue(reading(caption(i)),()=>display(i+1))
+  }
+  display(0)
+ }
+ function caption(i){return card.captions?.[i]||t('A little moment worth keeping','想珍藏的瞬间')}
+ function credit(parent,i){
+  const ref=card.credits?.[i]
+  if(!ref||!Array.isArray(ref))return
+  const line=el(parent,'div','credit')
+  for(const [label,url] of [[ref[0],ref[1]],[ref[2],ref[3]]]){
+   if(!/^https:\/\/(commons.wikimedia.org|creativecommons.org)\//.test(url))continue
+   const link=el(line,'a','',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer'
   }
  }
  function stars(){
   heading(t('Things I want to tell you','想对你说的话'),t('From the','来自'),t('heart','心底'))
   const sky=el(scene,'div','constellation')
   const msg=el(scene,'p','wish',t('Touch a star to discover its message.','轻触星星，看看藏在里面的话。'));msg.setAttribute('aria-live','polite')
+  lit.clear()
+  const revealNext=()=>sky.children[wishes.findIndex((_,i)=>!lit.has(i))]?.click()
+  queue(2600,revealNext)
   wishes.forEach((wish,i)=>{
    const star=button(sky,lit.has(i)?'lit':'','✦',()=>{
     lit.add(i);star.className='lit';msg.textContent=wish
+    if(lit.size===4)queue(Math.max(4400,reading(wish)))
+    else queue(Math.max(3500,reading(wish)-1500),revealNext)
     if(lit.size===4&&!$('.heart')){
      const heart=el(scene,'div','heart')
      heart.setAttribute('aria-hidden','true')
@@ -258,26 +322,14 @@ function unwrap(card,t,reveal) {
    },t('Star ','星星 ')+(i+1))
   })
  }
- function later(){
-  heading(t('Save for later','留给未来的你'),t('Open when','在你'),t('you need me','需要我的时候'))
-  hint(t('Keep this link and come back any time.','保存这个链接，随时可以回来。')).style.marginBottom='16px'
-  labels.forEach((label,i)=>{
-   const b=button(scene,'choice later','',()=>{
-    seen.add(i);b.firstChild.textContent='✓';modal(label,notes[i])
-   })
-   el(b,'span','gold',seen.has(i)?'✓':'✉')
-   el(b,'span','',label)
-  })
- }
  function ticket(){
-  heading(t('From ','来自 ')+host,t('A hidden','隐藏的'),t('surprise','惊喜'))
-  const sub=hint(t('Scratch away the gold','刮开金色涂层'))
-  el(scene,'div','badge',t('✦  GIFT CERTIFICATE  ✦','✦  专属礼券  ✦'))
+  heading(t('From ','来自 ')+host,holiday)
+  const sub=hint(t('A little magic is waiting underneath.','藏在金色下面的小惊喜。'))
   const box=el(scene,'div','ticket')
-  el(box,'div','',card.name)
-  el(box,'h2','',card.secret||t('A date for two','两个人的约会'))
+  el(box,'h2','',holiday+', '+guest)
+  el(box,'div','',surprise)
   el(box,'div','','— '+host)
-  if(uncovered){sub.textContent='✦';return}
+  if(uncovered){sub.textContent='✦';queue(reading(surprise));return}
   box.setAttribute('aria-hidden','true')
   const canvas=el(box,'canvas')
   const instant=button(scene,'under',t('Reveal instantly','直接揭晓'),show)
@@ -289,7 +341,7 @@ function unwrap(card,t,reveal) {
   g.lineWidth=3;g.strokeStyle='#7e501c99';g.beginPath();g.roundRect(18,18,w-36,h-36,35);g.stroke()
   g.lineWidth=2;g.strokeStyle='#fff5ba';g.beginPath();g.roundRect(25,25,w-50,h-50,29);g.stroke()
   g.fillStyle='#45240f';g.textAlign='center'
-  g.font='bold 42px Georgia';g.fillText(t('A surprise for you','为你准备的惊喜'),380,220)
+  g.font='bold 42px Georgia';g.fillText(holiday,380,220)
   g.font='25px Georgia';g.fillText(t('Scratch here','在这里刮开'),380,277)
   g.globalCompositeOperation='destination-out';g.lineWidth=90;g.lineCap='round'
   let last
@@ -298,11 +350,19 @@ function unwrap(card,t,reveal) {
    g.beginPath();g.moveTo(last?.x??x,last?.y??y);g.lineTo(x+.01,y);g.stroke();last={x,y}
   }
   function show(){
+   if(uncovered)return
+   queue(reading(surprise))
    canvas.remove();instant.remove();box.removeAttribute('aria-hidden')
    sub.textContent='✦';uncovered=true;box.tabIndex=-1;box.focus({preventScroll:true})
   }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=null;rub(e)}
-  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))rub(e)}
+  function peel(){
+   if(uncovered)return
+   if(!still)canvas.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(80%) rotate(12deg)'}],{duration:950,fill:'forwards'})
+   after(930,show)
+  }
+  queue(7200,peel)
+  canvas.onpointerdown=e=>{queue(5800,peel);canvas.setPointerCapture(e.pointerId);last=null;rub(e)}
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){queue(5800,peel);rub(e)}}
   canvas.onlostpointercapture=()=>{
    const pixels=g.getImageData(0,0,w,h).data
    let cleared=0
@@ -311,40 +371,86 @@ function unwrap(card,t,reveal) {
   }
  }
  function question(){
-  skip()
   const ask=el(scene,'div','ask')
   el(ask,'p','kicker',host+t(' is asking',' 想问你'))
-  el(ask,'h2','',card.question||t('Will you make another memory with me?','愿意和我一起创造新的回忆吗？'))
-  const reply=value=>{answer=value;go(7)}
-  for(const [cls,value] of [['choice primary',t('Yes','愿意')],['choice',t('No','不愿意')],['under',t('I’ll decide later','晚点再说')]]){
-   button(ask,cls,value,()=>reply(value))
+  el(ask,'h2','',card.question||t('Shall we make a little more time for us next year?','明年，我们多留一点时间给彼此，好吗？'))
+  const yes=button(ask,'choice primary',t('Yes','好呀'),()=>go(index+1))
+  const field=el(ask,'div','chase')
+  let moves=0
+  const no=button(field,'choice',t('No','不要'),hop)
+  function hop(){
+   if(++moves>=5){
+    no.remove()
+    el(field,'span','caption enter','♡')
+    yes.focus({preventScroll:true})
+   }else{
+    const dx=Math.max(0,(field.clientWidth-no.offsetWidth)/2)
+    no.style.transform='translate('+(moves%2?dx:-dx)+'px,'+[0,-28,30,22,-24][moves]+'px)'
+   }
+   yes.style.transform='scale('+Math.min(1+moves*.09,(ask.clientWidth-4)/yes.offsetWidth)+')'
   }
+  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still)hop()}
  }
  function end(){
   el(scene,'div','moon','☽')
-  el(scene,'p','kicker',t('With love','爱你的'))
-  el(scene,'h2','sender',host)
-  hint(t('Just for you, ','只为你，')+guest+t('. Keep this link to visit again.','。记得保存链接，随时回来。'))
-  const panel=el(scene,'div','finale')
-  const thanks=el(panel,'a','choice primary',t('Reply on WhatsApp','用 WhatsApp 回复'))
-  thanks.href='https://wa.me/?text='+encodeURIComponent(t('Thank you, ','谢谢你，')+host+'! '+(answer?(card.question||t('Your question','你的问题'))+' — '+answer:'')+' — '+guest)
-  thanks.rel='noreferrer noopener';thanks.target='_blank'
-  button(panel,'choice',t('Your open-when letters','留给你的信'),()=>go(4))
-  button(panel,'choice',t('↻  Replay','↻  重播'),()=>location.reload())
-  const copy=button(panel,'choice',t('Copy link','复制链接'),async()=>{
-   try{await navigator.clipboard.writeText(location.href);copy.textContent=t('Copied','已复制')}
-   catch{const field=el(scene,'textarea');field.value=location.href;field.select()}
+  heading(t('From ','来自 ')+host,t('For ','致 ')+guest)
+  hint(t('Keep the letter, photos and four wishes together.','把这封信、照片和四个心愿一起珍藏。'))
+  const actions=el(scene,'div','downloads')
+  const download=button(actions,'choice primary',t('↓  Download keepsake','↓  下载纪念册'),async()=>{
+   download.disabled=true
+   status.textContent=t('Preparing your keepsake…','正在准备纪念册…')
+   try{
+    const doc=document.implementation.createHTMLDocument(card.name)
+    doc.documentElement.lang=card.zh?'zh-CN':'en'
+    const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');doc.head.prepend(charset)
+    const viewport=el(doc.head,'meta');viewport.name='viewport';viewport.content='width=device-width,initial-scale=1'
+    const meta=el(doc.head,'meta');meta.name='referrer';meta.content='no-referrer'
+    el(doc.head,'style','',`body{max-width:700px;margin:6vh auto;padding:24px;background:#fffaf0;color:#202538;font:20px/1.55 Georgia;overflow-wrap:anywhere}h1,h2,header{text-align:center}header{color:#845c23}p{white-space:pre-wrap}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}figure{margin:0;background:white;padding:12px;text-align:center;break-inside:avoid;font-style:italic}img{width:100%;height:auto}a{font:12px system-ui;margin:4px;color:#756242}aside{padding:16px;background:#f7edd7;text-align:center}footer{text-align:right;font-style:italic}`)
+    const page=doc.body
+    el(page,'header','',card.name+' · '+card.date)
+    el(page,'h1','',guest)
+    for(const text of [$('#to').textContent,card.note,card.where])if(text)el(page,'p','',text)
+    el(page,'footer','','— '+host)
+    el(page,'h2','',t('Our memories','我们的回忆'))
+    const grid=el(page,'main')
+    let linked=0
+    const jobs=photos.map((url,i)=>{
+     const fig=el(grid,'figure')
+     const pic=el(fig,'img')
+     pic.alt=caption(i)
+     el(fig,'figcaption','',caption(i));credit(fig,i)
+     return async()=>{
+      try{
+       const response=await fetch(url,{referrerPolicy:'no-referrer',credentials:'omit',signal:AbortSignal.timeout(6500)})
+       if(!response.ok)throw Error()
+       const blob=await response.blob()
+       if(!['image/jpeg','image/webp','image/png','image/gif','image/avif'].includes(blob.type)||blob.size>8000000)throw Error()
+       pic.src=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
+       })
+      }catch{linked++;pic.src=new URL(url,location.href).href}
+     }
+    })
+    await Promise.all(jobs.map(job=>job()))
+    el(page,'h2','',t('From the heart','来自心底'))
+    for(const text of wishes)el(page,'p','','✦  '+text)
+    el(page,'aside','',surprise)
+    saveFile('<!doctype html>'+doc.documentElement.outerHTML,'text/html','Online-RC.html')
+    status.textContent=linked?t('Some photos need internet access. Open the downloaded HTML in a browser.','部分照片需联网查看。请用浏览器打开下载的 HTML。'):t('Open the downloaded HTML in a browser, even offline.','下载的 HTML 可以用浏览器离线打开。')
+   }catch{status.textContent=t('Could not create this file. Try downloading the letter.','纪念册生成失败，请尝试下载信件。')}
+   finally{download.disabled=false}
   })
-  if(answer)hint(t('Your answer is private until you share it.','选择仅自己可见，分享后才会发出。'))
+  button(actions,'choice',t('↓  Letter only (.txt)','↓  仅下载信件 (.txt)'),()=>saveFile([card.name,card.date,card.where,$('#to').textContent,card.note,'— '+host].filter(Boolean).join('\n\n'),'text/plain','Letter.txt'))
+  const status=hint('');status.setAttribute('role','status')
   if(card.gift){
-   if(!started){
-    started=true
-    root.after($('section'))
-    reveal()
-   }
+   if(!started){started=true;reveal()}
    scene.append($('section'))
   }
-  button(scene,'under',t('Back','返回'),()=>go(6))
+ }
+ function saveFile(content,type,name){
+  const url=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'}))
+  const a=el(document.body,'a');a.href=url;a.download=name;a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),60000)
  }
  intro()
 }
