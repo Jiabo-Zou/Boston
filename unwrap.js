@@ -433,7 +433,11 @@ function unwrap(card,t,reveal) {
   const text=finalWish
   const title=el(ask,'h2','',text)
   title.className='new-year'
-  const yes=button(ask,'choice primary',t('Yes','好呀'),celebrate)
+  const field=el(ask,'div','chase')
+  const yes=button(field,'choice primary',t('Yes','好呀'),celebrate)
+  const reply=el(ask,'p','wish-reply')
+  reply.setAttribute('role','status')
+  reply.setAttribute('aria-atomic','true')
   function celebrate(){
    scene.classList.add('accepted')
    ask.replaceChildren()
@@ -451,11 +455,16 @@ function unwrap(card,t,reveal) {
    cue.hidden=false
    burst(heart,true)
   }
-  const field=el(ask,'div','chase')
   let moves=0,blockedUntil=0,jumpFrame=0
-  const replies=['Really?', 'Are you sure?', 'Think again?', 'Catch me!', 'Almost!', 'One last try?']
+  const replies=t(
+   ['How dare you pick No! 😡','Pretty please, try the other one 🥺','What are you doing? I’m losing it 😭','Who are you?! The real Beibei would never pick this!','Are you sure?','Okay, you win.'],
+   ['你这么敢选拒绝 😡','求求了，点另外一个 🥺','你到底想干嘛，破防了 😭','哪来的妖魔鬼怪！真的贝贝才不会点这个','你确定？','好吧你赢了。']
+  )
   const no=button(field,'choice',t('No','不要'),hop)
-  no.setAttribute('aria-live','polite')
+  function grow(){
+   const scale=Math.min(1+moves*.075,(field.clientWidth-6)/yes.offsetWidth)
+   yes.style.transform='scale('+scale+')'
+  }
   // Pick targets in viewport space, leaving the wish and controls readable.
   const visited=[]
   function scatter(src=no.getBoundingClientRect()){
@@ -465,17 +474,15 @@ function unwrap(card,t,reveal) {
    const w=no.offsetWidth,h=no.offsetHeight
    const vw=document.documentElement.clientWidth,vh=window.innerHeight
    const pad=20, dx=vw-w-2*pad,dy=vh-h-2*pad
-   const avoid=[progress,by,ask.querySelector('.kicker'),title,yes,back,next]
+   const avoid=[progress,by,ask.querySelector('.kicker'),title,field,reply,back,next]
     .map(node=>node.getBoundingClientRect())
-   const scale=Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)
-   const extraX=(scale-1)*yes.offsetWidth/2,extraY=(scale-1)*yes.offsetHeight/2
    const startX=src.left+src.width/2,startY=src.top+src.height/2
    let best=null,score=-Infinity
    for(let i=0;i<200;i++){
     const u=Math.random(),v=Math.random()
     const left=pad+u*dx,top=pad+v*dy
     if(avoid.some((r,k)=>{
-     const a=10+(k===4?extraX:0),b=10+(k===4?extraY:0)
+     const a=9,b=k===4?13:9
      return left+w+a>r.left&&left-a<r.right&&top+h+b>r.top&&top-b<r.bottom
     }))continue
     const distance=Math.hypot((left+w/2-startX)/vw,(top+h/2-startY)/vh)
@@ -485,9 +492,12 @@ function unwrap(card,t,reveal) {
     if(rank>score){score=rank;best={left,top,u,v}}
    }
    if(!best){
+    // Leave a reachable target even on a very short phone screen.
+    field.classList.add('compact')
     no.removeAttribute('style')
     return
    }
+   field.classList.remove('compact')
    const {left,top,u,v}=best
    visited.push([u,v])
    // Animate the one button in its original parent. Never paint a fixed
@@ -512,24 +522,57 @@ function unwrap(card,t,reveal) {
    }
    drawJump(began)
   }
-  onStoryResize=()=>{if(moves&&no.isConnected)scatter()}
-  function hop(){
-   if(!no.isConnected||jumpFrame||performance.now()<blockedUntil)return
-   blockedUntil=performance.now()+380
-   if(++moves>replies.length){
-    no.onpointermove=no.onpointerenter=no.onclick=null
-    no.remove()
-    field.replaceChildren()
-    el(field,'span','caption enter','♡')
-    yes.focus({preventScroll:true})
-   }else{
-    const src=no.getBoundingClientRect()
-    no.textContent=replies[moves-1]
-    scatter(src)
-   }
-   yes.style.transform='scale('+Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)+')'
+  onStoryResize=()=>{
+   if(!moves||!yes.isConnected)return
+   grow()
+   if(moves<replies.length)scatter()
   }
-  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still)hop()}
+  function merge(){
+   if(!no.isConnected)return
+   const focused=document.activeElement===no
+   const src=no.getBoundingClientRect()
+   const origin=field.getBoundingClientRect()
+   no.style.position='absolute'
+   no.style.left=src.left+src.width/2-no.offsetWidth/2-origin.left+'px'
+   no.style.top=src.top+src.height/2-no.offsetHeight/2-origin.top+'px'
+   no.style.zIndex='6'
+   const began=performance.now()
+   function fly(now){
+    if(!no.isConnected)return
+    const t=still?1:Math.min(1,Math.max(0,(now-began)/760))
+    const k=t*t*(3-2*t)
+    const dest=yes.getBoundingClientRect()
+    const x=dest.left+dest.width/2-src.left-src.width/2
+    const y=dest.top+dest.height/2-src.top-src.height/2
+    const lift=4*k*(1-k)*Math.min(68,src.top*.45)
+    no.style.transform='translate('+x*k+'px,'+(y*k-lift)+'px) scale('+(1-.9*k*k)+')'
+    no.style.opacity=Math.min(1,(1-t)*4)
+    if(t<1){requestAnimationFrame(fly);return}
+    no.remove()
+    field.classList.remove('compact')
+    field.classList.add('merged')
+    if(focused)yes.focus({preventScroll:true})
+    if(!still)yes.animate([{scale:1},{scale:1.07,offset:.37},{scale:1}],{duration:440})
+   }
+   fly(began)
+  }
+  function hop(){
+   if(!no.isConnected||moves>=replies.length||jumpFrame||performance.now()<blockedUntil)return
+   blockedUntil=performance.now()+380
+   const src=no.getBoundingClientRect()
+   reply.textContent=replies[moves++]
+   if(!still)reply.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'})
+   grow()
+   if(moves<replies.length){
+    scatter(src)
+    return
+   }
+   no.onclick=null
+   no.textContent=t('Yes!','好！')
+   no.setAttribute('aria-disabled','true')
+   no.classList.add('joining')
+   after(800,merge)
+  }
  }
  function end(){
   el(scene,'div','moon','☽')
