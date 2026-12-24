@@ -527,6 +527,10 @@ function unwrap(card,t,reveal) {
    grow()
    if(moves<replies.length)scatter()
   }
+  function showReply(text){
+   reply.textContent=text
+   if(!still)reply.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'})
+  }
   function merge(){
    if(!no.isConnected)return
    const focused=document.activeElement===no
@@ -551,6 +555,7 @@ function unwrap(card,t,reveal) {
     no.remove()
     field.classList.remove('compact')
     field.classList.add('merged')
+    showReply(t('Hahaha, nice try! I’m so happy!', '哈哈哈哈，想得美，开心'))
     if(focused)yes.focus({preventScroll:true})
     if(!still)yes.animate([{scale:1},{scale:1.07,offset:.37},{scale:1}],{duration:440})
    }
@@ -560,8 +565,7 @@ function unwrap(card,t,reveal) {
    if(!no.isConnected||moves>=replies.length||jumpFrame||performance.now()<blockedUntil)return
    blockedUntil=performance.now()+380
    const src=no.getBoundingClientRect()
-   reply.textContent=replies[moves++]
-   if(!still)reply.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'})
+   showReply(replies[moves++])
    grow()
    if(moves<replies.length){
     scatter(src)
