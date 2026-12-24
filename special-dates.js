@@ -67,7 +67,7 @@ function giftText(g){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html',location.href)
+ const url=new URL('celebrate.html?v=9',location.href)
  url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
@@ -83,15 +83,18 @@ function makeCard(row,date,old=null,style='box'){
  studio.innerHTML=`<button type="button" class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; ${date}</small><h2></h2>
  <form><select name="kind" aria-label="${tr('Letter type','信件类型')}"><option value="wish">${tr('Celebration letter','祝福信')}</option><option value="invite">${tr('Invitation','邀请函')}</option></select>
  <label>${tr('Opening style','打开方式')}<select name="wrap"><option value="box">${tr('3D gift box','立体礼盒')}</option><option value="letter">${tr('Classic envelope','经典信封')}</option></select></label>
- <div id="extras"><small>${tr('Fireflies → Letter → Photos → Stars → Scratch card','萤火虫 → 信件 → 照片 → 星星 → 刮刮卡')}</small><label>${tr('Photo link (optional, HTTPS)','照片链接（可选，HTTPS）')}<input name="photo" type="url" pattern="https://.+" maxlength="400"></label>
- <label>${tr('More photos (one HTTPS link per line, up to 3)','更多照片（每行一个 HTTPS 链接，最多三张）')}<textarea name="album" rows="2" maxlength="900"></textarea></label>
- <label>${tr('Three hidden wishes (one per line)','三颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
- <label>${tr('Secret under the gold scratch card','刮刮卡下的惊喜')}<input name="secret" maxlength="140"></label></div>
  <label>${tr('To','收信人')}<input name="guest" maxlength="45" required></label>
  <label>${tr('Opening line (optional)','开头称呼（可选）')}<input name="opening" maxlength="120" placeholder="${tr('Leave blank to skip the greeting','留空则不显示称呼')}"></label>
  <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
  <label hidden>${tr('Time and meeting place','时间和地点')}<input name="where" maxlength="130"></label>
  <label>${tr('Your message','留言')}<textarea name="note" rows="4" maxlength="450" required></textarea></label>
+ <div id="extras"><details><summary style="cursor:pointer">${tr('Personalize the eight scenes','自定义八个场景')}</summary><label>${tr('Photo link (optional, HTTPS)','照片链接（可选，HTTPS）')}<input name="photo" type="url" pattern="https://.+" maxlength="400"></label>
+ <label>${tr('More photos (one HTTPS link per line, up to 3)','更多照片（每行一个 HTTPS 链接，最多三张）')}<textarea name="album" rows="2" maxlength="900"></textarea></label>
+ <label>${tr('Three or four star messages (one per line)','三至四颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
+ <label>${tr('Secret under the gold scratch card','刮刮卡下的惊喜')}<input name="secret" maxlength="140"></label><label>${tr('Photo captions, one per line','照片说明，每行一句')}<textarea name="captions" maxlength="360"></textarea></label>
+ ${[tr('When you miss me','想我的时候'),tr('When you feel low','心情不好的时候'),tr('When sleep won’t come','睡不着的时候')].map((label,i)=>`<label>${label}<textarea maxlength="300" name="later${i}"></textarea></label>`).join('')}
+ <label>${tr('Final question','最后的问题')}<input name="question" maxlength="140"></label>
+ <small>${tr('Blank scenes use example text and a sunset photo. Preview all eight before sharing. Answers are only sent when the recipient shares them.','空白场景使用示例文字和晚霞照片，分享前请预览全部场景。只有收件人主动分享时才会发送回答。')}</small></details></div>
  <label>${tr('Gift','礼物')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','礼物在路上')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
  <button type="submit">${tr('Create letter','生成信件')}</button><p role="status"></p></form>`
@@ -101,8 +104,12 @@ function makeCard(row,date,old=null,style='box'){
  f.wrap.value=old?old.wrap||'letter':style
  f.photo.value=old?.photo||''
  f.album.value=(old?.album||[]).join('\n')
- f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','A hundred more reasons to laugh'],['多一些相聚的时光','一起去没去过的地方','再一起笑上好久'])).join('\n')
+ f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','A hundred more reasons to laugh','One more sunset with you'],['多一些相聚的时光','一起去没去过的地方','再一起笑上好久','一起看下一场晚霞'])).join('\n')
  f.secret.value=old?.secret||tr('One dinner together. You pick the place!','送你一顿晚餐，地点你来选！')
+ f.captions.value=(old?.captions||[]).join('\n')
+ f.question.value=old?.question||''
+ const letters=[f.later0,f.later1,f.later2]
+ letters.forEach((field,i)=>field.value=old?.later?.[i]||'')
  f.wrap.onchange=()=>{
   studio.querySelector('#extras').hidden=f.album.disabled=f.stars.disabled=f.photo.disabled=f.secret.disabled=f.wrap.value!=='box'
   f.secret.required=f.wrap.value==='box'
@@ -139,11 +146,11 @@ function makeCard(row,date,old=null,style='box'){
   e.preventDefault()
   const lines=field=>field.value.split('\n').map(x=>x.trim()).filter(Boolean)
   const stars=lines(f.stars),album=lines(f.album)
-  if(f.wrap.value==='box'&&(stars.length!==3||album.length>3||album.some(x=>!/^https:\/\/.+/i.test(x))||!f.secret.value.trim())){
-   form.querySelector('p').textContent=tr('Enter three wishes, up to three extra HTTPS photo links and a scratch surprise.','请填写三句祝福、最多三个额外的 HTTPS 照片链接和刮刮卡惊喜。')
+  if(f.wrap.value==='box'&&((stars.length<3||stars.length>4)||album.length>3||album.some(x=>!/^https:\/\/.+/i.test(x))||!f.secret.value.trim())){
+   form.querySelector('p').textContent=tr('Enter three or four wishes, up to three extra HTTPS photo links and a scratch surprise.','请填写三至四句祝福、最多三个额外的 HTTPS 照片链接和刮刮卡惊喜。')
    return
   }
-  const c={wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,album,photo:f.photo.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const c={wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,album,captions:f.captions.value.split('\n').slice(0,4),later:letters.map(field=>field.value.trim()),question:f.question.value.trim(),photo:f.photo.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
   if(e.submitter?.value==='preview'){
@@ -331,7 +338,7 @@ tab.onclick=()=>{
  <label><input type="checkbox"> ${tr('Repeat yearly from this date · edits apply to all years','从此日期每年重复，修改适用于所有年份')}</label>
  <div><button type="submit"></button> <button type="button" data-cancel>${tr('Cancel','取消')}</button></div></form><p role="status"></p><section></section>`
  const demo=document.createElement('a')
- demo.href='gift-demo.html';demo.target='_blank';demo.rel='noopener'
+ demo.href='gift-demo.html?v=9';demo.target='_blank';demo.rel='noopener'
  demo.textContent=tr('Try the interactive gift box ↗','体验互动礼盒 ↗')
  demo.style.cssText='display:block;padding:16px;background:#49162b;color:#ffedc1;border-radius:14px;margin:14px 0;text-align:center'
  el('form').before(demo)
