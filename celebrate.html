@@ -31,7 +31,7 @@ small{display:block;margin:12px;color:#71634f}
 <p id="to"></p><p id="note"></p><p id="from"></p>
 <section hidden><div aria-hidden="true">🎁</div><p id="status" role="status"></p><div id="answer" hidden><p></p><button id="waiting"></button> <button id="receive"></button></div><small></small><div id="fallback" hidden><p></p><button id="copy"></button><textarea readonly hidden></textarea></div></section></article>
 <footer></footer></main>
-<script src="gift-wording.js?v=13"></script><script src="unwrap.js?v=13"></script>
+<script src="gift-wording.js?v=13"></script><script src="unwrap.js?v=14"></script>
 <script>
 const $=s=>document.querySelector(s),api='https://qxz-boston-shared.safesole256.chatgpt.site/collection'
 let c,timer,working=false
@@ -49,6 +49,8 @@ function fallback(mark){
  }
 }
 function display(g){
+ $('section').hidden=g.stage==='none'
+ if($('section').hidden)return
  $('#status').textContent=g.received?tr('Thank you! Gift received on ','谢谢你！已确认收礼 · ')+new Date(g.received).toLocaleDateString():g.arrived?tr('Your gift has arrived!','你的礼物已送达！'):g.stage==='preparing'?tr('Your gift is being prepared.','礼物正在准备中。'):tr('A gift is on its way to you.','有一份礼物正在向你奔来。')
  $('#answer').hidden=!!g.received
  $('#answer p').textContent=g.waiting?tr('You replied “Not yet”. Come back here when it arrives.','已回复“还没收到”，收到后可以再次打开这里确认。'):tr('Have you received your gift?','你收到礼物了吗？')
@@ -70,7 +72,7 @@ async function sync(mark="",attempt=0){
    const row=state['qxz-local-catalog']?.specialDates?.find(x=>x.id===c.event)
    const gift=row?.gifts?.find(g=>g.id===c.id)
    if(!gift){fallback(mark);return}
-   if(gift.received||!mark||(mark==='waiting'&&gift.waiting)){if(mark||gift.received)$('#fallback').hidden=true;display(gift);return}
+   if(gift.stage==="none"||gift.received||!mark||(mark==='waiting'&&gift.waiting)){if(mark||gift.received)$('#fallback').hidden=true;display(gift);return}
    if(i===2)throw Error()
    gift[mark]=new Date().toISOString()
    if(mark==='received')delete gift.waiting
@@ -111,13 +113,12 @@ try{
   $('#open').disabled=true;$('#open').classList.add('lift')
   setTimeout(()=>{
    $('#open').hidden=true;$('footer').hidden=true;$('article').hidden=false;$('h1').focus()
-   if(c.gift){
-    $('section').hidden=false
+   if(c.gift||(c.v===6&&!c.preview)){
     $('#waiting').textContent=tr('Not yet','还没收到')
     $('#waiting').onclick=()=>sync('waiting')
     $('#receive').textContent=tr('Received, thank you!','收到了，谢谢你！')
     $('#receive').onclick=()=>{if(confirm(tr('Confirm you received the gift?','确认已收到礼物？')))sync('received')}
-    display({stage:c.gift,arrived:c.gift==='arrived'})
+    display({stage:c.gift||"none",arrived:c.gift==='arrived'})
     if(c.preview){
      $('#answer').hidden=true
      $('small').textContent=tr('Preview only · Replies disabled','仅预览 · 无法提交回复')

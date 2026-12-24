@@ -619,7 +619,7 @@ function unwrap(card,t,reveal) {
   button(actions,'choice',t('↓  Letter only (.txt)','↓  仅下载信件 (.txt)'),()=>saveFile([card.name,card.date,card.where,$('#to').textContent,card.note,'— '+host].filter(Boolean).join('\n\n'),'text/plain','Letter.txt'))
   scene.querySelector('.paper-copy').before(actions)
   const status=hint('');actions.after(status);status.setAttribute('role','status')
-  if(card.gift){
+  if(card.gift||(card.v===6&&!card.preview)){
    if(!started){started=true;reveal()}
    scene.append($('section'))
   }
