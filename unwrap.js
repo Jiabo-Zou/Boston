@@ -67,7 +67,7 @@ function unwrap(card,t,reveal) {
   startPoint={x:event.clientX,y:event.clientY}
  })
  document.addEventListener('click',event=>{
-  if(event.defaultPrevented||event.button!==0||index<0||index>=5||$('dialog[open]'))return
+  if(event.defaultPrevented||event.button!==0||index<0||(index>=5&&!scene.classList.contains('accepted'))||$('dialog[open]'))return
   if(event.target.closest('button,a,dialog,img,input,textarea,select,section,.sheet,.giftcard,.chase,.tile,.film,.wish,.paper-copy'))return
   if(window.getSelection()?.toString())return
   if(startPoint&&event.detail&&Math.hypot(startPoint.x-event.clientX,startPoint.y-event.clientY)>10)return
@@ -82,12 +82,11 @@ function unwrap(card,t,reveal) {
   }
  }
  const hint=text=>el(scene,'p','hint',text)
- let restoreSeal
  function go(n){
-  if(restoreSeal){restoreSeal();restoreSeal=null}
   if(n<0||n>=ids.length)return
   changing=false
   index=n;epoch++
+  root.dataset.step=n
   progress.hidden=by.hidden=false;bar.hidden=n===ids.length-1
   back.style.visibility=n?'visible':'hidden'
   cue.hidden=n===5
@@ -110,6 +109,86 @@ function unwrap(card,t,reveal) {
   d.onclose=()=>d.remove()
   d.showModal()
   return d
+ }
+ // Each particle lives only for this scene. Draw in viewport coordinates so
+ // the light stays on the rim even when the window changes size.
+ function burst(source,celebration=false){
+  if(still)return
+  const version=epoch
+  const canvas=el(document.body,'canvas','burst')
+  canvas.setAttribute('aria-hidden','true')
+  const g=canvas.getContext('2d')
+  const particles=Array.from({length:celebration?210:86},(_,i)=>({
+   delay:Math.random()*(celebration?.32:1.04),x:Math.random()-.5,
+   speed:.52+Math.random()*.63,phase:Math.random()*6.28,size:.55+Math.random(),
+   color:['#ff8792','#fff5ca','#ecd38e','#fff','#d89193'][i%5]
+  }))
+  const start=performance.now()
+  const clamp=x=>Math.max(0,Math.min(1,x))
+  function draw(now){
+   const s=(now-start)/1000
+   if(version!==epoch||!source.isConnected||s>(celebration?4.2:2.1)){
+    canvas.remove();return
+   }
+   const d=Math.min(2,devicePixelRatio||1)
+   const w=innerWidth,h=innerHeight
+   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
+   }
+   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
+   const r=source.getBoundingClientRect()
+   const cx=r.x+r.width/2,cy=r.y+(celebration?r.height/2:0)
+   g.save();g.translate(cx,cy)
+   if(celebration){
+    for(const p of particles){
+     const age=s-p.delay
+     if(age<=0)continue
+     const f=1-Math.exp(-2.8*age)
+     const x=p.x*w*1.36*f+12*Math.sin(p.phase+age*4)
+     const y=h*(.124*age*age-.34*p.speed*f)+20*Math.sin(p.phase+age*2)
+     g.save()
+     g.globalAlpha=clamp(3.4-age)*.94
+     g.translate(x,y);g.rotate(p.phase+age*p.speed*5)
+     g.fillStyle=p.color;g.scale(p.size,Math.cos(age*6+p.phase))
+     g.fillRect(-3,-1.8,6,3.6);g.restore()
+    }
+   }else{
+    const k=r.width/234
+    g.scale(k,k)
+    const power=clamp(s*3.7)*clamp((2.05-s)*1.7)
+    g.globalCompositeOperation='lighter'
+    for(let i=0;i<16;i++){
+     const angle=-2.1+i*.206+.23*s
+     const len=(378+94*Math.cos(i*3.43))*(.73+.27*power)
+     const thickness=7+(i%3)*4
+     g.save();g.rotate(angle)
+     const ray=g.createLinearGradient(0,0,len,0)
+     ray.addColorStop(0,'#ffe39f');ray.addColorStop(.32,'#ffd47d88');ray.addColorStop(1,'#ffe09900')
+     g.fillStyle=ray;g.globalAlpha=power*(.28+.13*Math.sin(i+3*s))
+     g.beginPath();g.moveTo(0,0);g.lineTo(len,thickness);g.lineTo(len,-thickness);g.fill()
+     g.restore()
+    }
+    function glow(x,y,width,height,opacity){
+     g.save();g.translate(x,y);g.scale(width,height)
+     const light=g.createRadialGradient(0,0,0,0,0,1)
+     light.addColorStop(0,'#fffad8');light.addColorStop(.35,'#ffd87999');light.addColorStop(1,'#ffc04f00')
+     g.globalAlpha=opacity*power;g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore()
+    }
+    glow(0,0,238,158,.29);glow(0,-10,115,50,.99);glow(0,0,152,5,1)
+    for(const p of particles){
+     const age=s-p.delay
+     if(age<=0)continue
+     const x=p.x*(85+age*160)+Math.sin(age*4+p.phase)*18
+     const y=-age*328*p.speed+32*age*age
+     const alpha=clamp(age*9)*clamp((1.4-age)*2)*(.67+.32*Math.sin(age*12+p.phase))
+     glow(x,y,p.size*9,p.size*9,alpha*.72)
+     g.globalAlpha=power*alpha;g.fillStyle='#fff3bf'
+     g.beginPath();g.arc(x,y,p.size*1.7,0,7);g.fill()
+    }
+   }
+   g.restore();requestAnimationFrame(draw)
+  }
+  requestAnimationFrame(draw)
  }
  function intro(){
   progress.hidden=by.hidden=bar.hidden=true
@@ -143,94 +222,89 @@ function unwrap(card,t,reveal) {
    b.className='held'
    after(1130,()=>{
     b.className='depart';scene.classList.add('leaving')
-    after(1670,()=>go(0))
+    burst($('.package'))
+    after(2200,()=>go(0))
    })
   }
  }
  function jar(){
-  heading(t('A surprise for you','为你准备的惊喜'),card.name+' · '+guest)
-  const sub=hint(t('A little light, just for you','把微光送给你'))
-  const holder=el(scene,'div','centered')
-  const glass=button(holder,'','',light,t('Release fireflies','放飞萤火虫'));glass.id='jar'
-  for(let i=0;i<33;i++){
+  scene.classList.add('jar-scene')
+  const title=el(scene,'div','jar-heading')
+  el(title,'p','kicker',t('A surprise for you','为你准备的惊喜'))
+  const words=el(title,'h2')
+  if(card.id==='sample'&&card.preview){
+   words.textContent='Just because I love you, '
+  }else words.textContent=card.name+' · '
+  el(words,'span','',guest)
+  const holder=el(scene,'div','jar-holder')
+  const sub=el(holder,'p','hint',t('Tap the jar to free the fireflies','轻触玻璃瓶，放飞萤火虫'))
+  const glass=button(holder,'','',light,t('Release fireflies','放飞萤火虫'))
+  glass.id='jar'
+  for(let i=0;i<36;i++){
    el(glass,'i').style.cssText='left:'+(10+80*Math.random())+'%;top:'+(13+74*Math.random())+'%;animation-delay:-'+3*Math.random()+'s'
   }
-  after(1650,light)
   function light(){
-   const version=epoch
    if(glass.disabled)return
-   glass.disabled=true;glass.className='released';sub.textContent=''
-   const canvas=el(scene,'canvas');canvas.id='fire'
-   const ctx=canvas.getContext('2d'),w=canvas.width=740,h=canvas.height=240
-   canvas.style.cssText='top:44%;height:auto;aspect-ratio:740/240'
+   const version=epoch
+   glass.disabled=true;glass.className='released'
+   sub.textContent=''
+   const canvas=el(holder,'canvas');canvas.id='fire'
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',guest)
+   const ctx=canvas.getContext('2d'),w=canvas.width=860,h=canvas.height=260
    const start=performance.now()
    ctx.textAlign='center';ctx.textBaseline='middle'
-   const patterns=[]
-   for(const [text,font] of [[guest,'600 168px Caveat, cursive'],[card.fireText||'平安顺遂','bold 146px "Kaiti SC",KaiTi,"Microsoft YaHei",serif']]){
-    ctx.clearRect(0,0,w,h)
-    ctx.font=font;ctx.fillText(text,w/2,110,w-48)
-    const mask=ctx.getImageData(0,0,w,h).data,dots=[]
-    for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
-     if(mask[(y*w+x)*4+3]>96)dots.push([x,y])
-    }
-    if(!dots.length)dots.push([370,120])
-    patterns.push(dots)
+   ctx.font='600 165px Caveat, "Segoe Print", cursive'
+   ctx.fillText(guest,w/2,h/2,w-60)
+   const mask=ctx.getImageData(0,0,w,h).data
+   const dots=[]
+   for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=5){
+    if(mask[(y*w+x)*4+3]>96)dots.push([x,y])
    }
-   const count=Math.min(1550,Math.max(...patterns.map(d=>d.length)))
+   const count=Math.min(1720,dots.length)
    const points=Array.from({length:count},(_,i)=>{
-    const [a,b]=patterns.map(d=>d[Math.floor(i*d.length/count)])
-    return [a,b,Math.random()*2-1,Math.random()*6]
+    const [x,y]=dots[Math.floor(i*dots.length/count)]
+    return {x,y,a:Math.random()*6.28,dx:Math.random()*180-90,dy:Math.random()*155-55}
    })
-   const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(x,1)))
    function draw(now){
     if(version!==epoch)return
-    const ms=still?7500:Math.max(0,now-start)
+    const ms=still?3800:Math.max(0,now-start)
     ctx.clearRect(0,0,w,h)
-    ctx.shadowBlur=6;ctx.shadowColor='#ffbd36'
-    for(const [[x,y],[x2,y2],k,a] of points){
-     const r=1-ease((ms-a*100)/1850)
-     const m=ease((ms-4250-a*80)/1650)
-     const swirl=Math.sin(m*Math.PI)
-     const px=x+(370-x)*r+Math.sin(a+ms*.002)*180*Math.sin(r*Math.PI)+(x2-x)*m+100*k*swirl
-     const py=y+(330-y)*r+Math.sin(a+ms*.001)*165*Math.sin(r*Math.PI)+(y2-y)*m+98*Math.sin(a)*swirl
-     ctx.fillStyle='rgba(255,229,162,'+(.8+.19*Math.sin(a+now*.004))+')'
-     ctx.beginPath();ctx.arc(px,py,2.15+k*.63,0,7);ctx.fill()
+    ctx.shadowBlur=8;ctx.shadowColor='#ffca59'
+    for(const {x,y,a,dx,dy} of points){
+     const f=Math.max(0,Math.min(1,(ms-a*96)/2050))
+     const u=.5-.5*Math.cos(f*Math.PI),swirl=Math.sin(f*Math.PI)
+     const px=(w/2+dx)*(1-u)+x*u+swirl*Math.cos(a+u*4)*110
+     const py=(h/2+dy)*(1-u)+y*u-swirl*(120+70*Math.sin(a+u*3))
+     ctx.fillStyle='rgba(255,227,146,'+(.69+.29*Math.cos(a+ms*.004))+')'
+     ctx.beginPath();ctx.arc(px,py,2.35+Math.sin(a)*.61,0,7);ctx.fill()
     }
-    if(ms<6900)requestAnimationFrame(draw)
+    if(ms<3800)requestAnimationFrame(draw)
    }
    requestAnimationFrame(draw)
-   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',guest+' · '+(card.fireText||'平安顺遂'))
-   after(4050,()=>{sub.textContent='新的一年，愿你'})
+   after(2600,()=>{sub.textContent=t('You were on my mind today.','今天，突然很想你。')})
   }
  }
  function letter(){
-  const area=el(scene,'div','centered')
+  const area=el(scene,'div','centered letter-area')
   el(area,'p','kicker',t('A letter from ','来自 ')+host)
-  const seal=$('#open')
-  const open=seal.onclick
-  area.append(seal)
-  seal.hidden=false
-  const unfold=()=>{
+  const seal=button(area,'','',unfold,t('Open your letter','开启信件'))
+  seal.id='wax';el(seal,'b','',initial)
+  el(area,'p','hint',t('Tap the seal to open','轻触火漆，打开信件'))
+  function unfold(){
    if(seal.disabled)return
-   seal.disabled=true;seal.classList.add('lift')
-   after(780,()=>{
-    seal.hidden=true;seal.disabled=false;seal.classList.remove('lift');seal.onclick=open
-    $('main').prepend(seal)
+   seal.disabled=true;seal.classList.add('broken')
+   after(850,()=>{
     area.replaceChildren()
-    const paper=el(area,'div','sheet');paper.tabIndex=0
+    const paper=el(area,'div','sheet enter');paper.tabIndex=0
     el(paper,'div','kicker',card.name+' · '+card.date)
     let delay=0
     for(const line of [$('#to').textContent,...card.note.split('\n'),card.where].filter(Boolean)){
      el(paper,'p','',line).style.animationDelay=(delay++*.32)+'s'
     }
     el(paper,'p','signature','— '+host).style.animationDelay=delay*.32+'s'
+    paper.focus({preventScroll:true})
    })
   }
-  seal.onclick=unfold
-  restoreSeal=()=>{
-   $('main').prepend(seal);seal.hidden=true;seal.onclick=open;seal.disabled=false;seal.classList.remove('lift')
-  }
-  after(1600,unfold)
  }
  function film(){
   heading(t('Our memories','我们的回忆'),t('Moments','我们的'),t('of us','时光'))
@@ -294,17 +368,26 @@ function unwrap(card,t,reveal) {
   }
  }
  function stars(){
-  heading(t('Things I want to tell you','想对你说的话'),t('From the','来自'),t('heart','心底'))
+  scene.classList.add('star-scene')
+  const words=el(scene,'div','star-heading')
+  el(words,'p','kicker',t('Things I want to tell you','想对你说的话'))
+  const title=el(words,'h2','','From the ')
+  el(title,'em','','bottom of my heart')
   const sky=el(scene,'div','constellation')
-  const msg=el(scene,'p','wish',t('Touch a star to discover its message.','轻触星星，看看藏在里面的话。'));msg.setAttribute('aria-live','polite')
+  for(let i=0;i<44;i++){
+   const spark=el(sky,'i','stardust')
+   spark.style.cssText='left:'+Math.random()*99+'%;top:'+Math.random()*98+'%;animation-delay:-'+Math.random()*6+'s'
+  }
+  const msg=el(scene,'p','wish',t('Tap a star to read a wish.','轻触星星，看看藏在里面的话。'));msg.setAttribute('aria-live','polite')
   lit.clear()
   wishes.forEach((wish,i)=>{
    const star=button(sky,lit.has(i)?'lit':'','✦',()=>{
     lit.add(i);star.className='lit';msg.textContent=wish
+    if(!still)msg.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:470})
     if(lit.size===4&&!$('.heart')){
-     const heart=el(scene,'div','heart')
+     const heart=el(sky,'div','heart')
      heart.setAttribute('aria-hidden','true')
-     const sources=Array.from(sky.children).map(s=>s.getBoundingClientRect())
+     const sources=Array.from(sky.querySelectorAll("button")).map(s=>s.getBoundingClientRect())
      const center=heart.getBoundingClientRect()
      for(let j=0;j<64;j++){
       const a=j*Math.PI/32,src=sources[j%4]
@@ -316,6 +399,8 @@ function unwrap(card,t,reveal) {
      }
     }
    },t('Star ','星星 ')+(i+1))
+   star.style.animationDelay=(-i*.96)+'s'
+   star.style.animationDuration=(3.3+i*.44)+'s'
   })
  }
  function ticket(){
@@ -338,17 +423,36 @@ function unwrap(card,t,reveal) {
    title.className='new-year'
    title.textContent='新的一年，愿我们\n一起成长，一起生活，\n把平凡的日子\n过成喜欢的样子。'
   }
-  const yes=button(ask,'choice primary',t('Yes','好呀'),()=>go(index+1))
+  const yes=button(ask,'choice primary',t('Yes','好呀'),celebrate)
+  function celebrate(){
+   scene.classList.add('accepted')
+   ask.replaceChildren()
+   const heart=el(ask,'div','yes-heart','♥')
+   heart.setAttribute('aria-hidden','true')
+   el(ask,'p','hint',title.textContent)
+   const response=el(ask,'div','yes-response')
+   response.setAttribute('role','status')
+   el(response,'h2','','You said yes!')
+   el(response,'p','',t('I’m so happy you said yes. I love you, ','听到你说「好呀」，我真的好开心。\n爱你，')+guest+' ♥')
+   const finish=button(ask,'choice primary',t('See our keepsake ›','查看我们的纪念册 ›'),advance)
+   finish.focus({preventScroll:true})
+   next.setAttribute('aria-label',t('Finish','完成'))
+   cue.hidden=false
+   burst(heart,true)
+  }
   const field=el(ask,'div','chase')
   let moves=0,x=0,y=0,blockedUntil=0
+  const replies=['Really?', 'Are you sure?', 'Think again?', 'Catch me!', 'Almost!', 'One last try?']
   const no=button(field,'choice',t('No','不要'),hop)
+  no.setAttribute('aria-live','polite')
   function hop(event){
    if(event?.type==='click'&&event.detail&&performance.now()<blockedUntil)return
-   if(++moves>=7){
+   if(++moves>replies.length){
     no.remove()
     el(field,'span','caption enter','♡')
     yes.focus({preventScroll:true})
    }else{
+    no.textContent=replies[moves-1]
     const dx=Math.max(0,(field.clientWidth-no.offsetWidth)/2-5)
     const dy=Math.max(0,(field.clientHeight-no.offsetHeight)/2-5)
     let a,b
