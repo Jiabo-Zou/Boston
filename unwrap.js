@@ -323,12 +323,14 @@ function unwrap(card,t,reveal) {
   const area=el(scene,'div','centered letter-area')
   el(area,'p','kicker',t('A letter from ','来自 ')+host)
   const seal=button(area,'','',unfold,t('Open your letter','开启信件'))
-  seal.id='wax';el(seal,'b','',initial)
+  seal.id='wax';seal.className='post'
+  for(const layer of ['insert','pocket','fold'])el(seal,'i',layer)
+  el(seal,'b','',initial)
   el(area,'p','hint',t('Tap the seal to open','轻触火漆，打开信件'))
   function unfold(){
    if(seal.disabled)return
    seal.disabled=true;seal.classList.add('broken')
-   after(850,()=>{
+   after(1680,()=>{
     area.replaceChildren()
     const paper=el(area,'div','sheet enter');paper.tabIndex=0
     el(paper,'div','kicker',card.name+' · '+card.date)

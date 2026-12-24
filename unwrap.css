@@ -66,12 +66,7 @@ body.story{
 #jar i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fffbd3;box-shadow:0 0 4px 2px #f9ca66,0 0 18px 6px #ffe58a80;animation:sway 2.4s alternate infinite}
 @keyframes sway{to{opacity:.44;transform:translate(6px,-13px)}}
 #fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-.story #wax{background:linear-gradient(140deg,#fffbef,#e9deca);width:min(78vw,290px);aspect-ratio:1.53;display:block;position:relative;transform:rotate(-2deg);margin:30px auto;box-shadow:0 24px 50px #0009;outline:1px solid #58432930;outline-offset:-6px;border-radius:4px;perspective:550px}
-#wax:before{content:"";position:absolute;inset:0;background:linear-gradient(#f3ead9,#cfbea4);clip-path:polygon(0 0,100% 0,50% 65%);transition:.7s;transform-origin:top}
-#wax b,.gold{background:radial-gradient(circle at 36% 28%,#ffedba,#b08642);box-shadow:0 7px 24px #34231566;color:#311e14;border-radius:50%;display:inline-grid;place-items:center}
-#wax b{position:absolute;left:50%;top:61%;transform:translate(-50%,-50%);width:68px;height:68px;font:italic 25px var(--serif);transition:.4s}
-#wax.broken b{opacity:0;scale:.5}
-#wax.broken:before{transform:rotateX(170deg)}
+.gold{background:radial-gradient(circle at 36% 28%,#ffedba,#b08642);box-shadow:0 7px 24px #34231566;color:#311e14;border-radius:50%;display:inline-grid;place-items:center}
 .sheet{background:#fbf6eb;color:#222537;border-radius:8px;padding:26px;text-align:left;font:italic 21px/1.52 var(--serif);white-space:pre-wrap;max-height:65dvh;overflow:auto;box-shadow:0 20px 60px #0006}
 .sheet p{margin:10px 0;animation:enter .65s both}
 .sheet .signature{text-align:right;font:29px var(--script);color:#76603c}
@@ -200,11 +195,6 @@ body.story{
 #story .jar-holder{display:grid;place-items:center;position:relative;flex:1;width:100%;min-height:245px}
 #story #jar{margin:20px auto 0;transition:opacity 1s,transform 1.2s}
 #jar:not(.released):hover{box-shadow:0 0 50px #ffd66625,inset 0 0 20px #ffd66630}
-#story #wax{width:min(77vw,420px,49svh);margin:48px auto 38px;transition:transform .3s ease}
-#story #wax:hover{transform:rotate(0deg) translateY(-5px)}
-#story #wax b{width:clamp(66px,10svh,99px);height:clamp(66px,10svh,99px);font-size:clamp(24px,4svh,38px)}
-#story #wax.broken{animation:unseal .86s ease-in both}
-@keyframes unseal{0%{transform:rotate(-2deg)}55%{transform:scale(1.03);opacity:1}100%{opacity:0;transform:translateY(68px)}}
 .letter-area .sheet{transform-origin:bottom}
 #story .kicker{letter-spacing:.29em}
 #scene.star-scene h2{font-size:clamp(25px,6.9vw,36px)}
@@ -301,3 +291,39 @@ body.story{
 #scene #receive{background:#27503d;color:white}
 #scene #status,#scene #answer p{margin:12px auto}
 #scene section small{font-size:13px;line-height:1.5}
+/* Both letter formats share the same stationery. */
+#open.post,#story #wax.post{
+ display:block;position:relative;width:min(100%,448px,56svh);aspect-ratio:540/340;
+ margin:clamp(38px,8vh,78px) auto;isolation:isolate;background:#782735;
+ box-shadow:0 24px 54px #07030a77,0 3px 8px #10010b55;border:0;border-radius:4px;
+ transform:rotate(-2deg);transition:transform .4s;perspective:1100px;cursor:pointer
+}
+.post>i,.post>b,.post>span{position:absolute;pointer-events:none}
+.post .pocket{inset:0;background:url(rose-pocket.svg) center/100% 100%;clip-path:polygon(0 0,50% 60%,100% 0,100% 100%,0 100%);z-index:3}
+.post .fold{inset:0;background:url(rose-fold.svg) center/100% 100%;clip-path:polygon(0 0,100% 0,52% 65%,48% 65%);transform-origin:top;z-index:4}
+.post .insert{inset:4% 5% 5%;background:#fff7e6 url(rose-berry.svg) center top/100% auto no-repeat;box-shadow:0 2px 12px #63352077;z-index:2}
+.post .insert:after{content:"";position:absolute;inset:38% 15% 0;background:repeating-linear-gradient(transparent 0 17px,#b48b6740 17px 18px)}
+.post b{display:grid;place-items:center;z-index:5;top:61%;left:50%;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle at 36% 22%,#ecb564,#c38544 60%,#905226);border-radius:49% 54% 46% 50%;color:#673226;box-shadow:0 4px 7px #4b0c204d,inset 1px 2px 3px #ffe9b0,inset -2px -2px 3px #69361d;outline:2px solid #80451f96;outline-offset:-6px;text-shadow:0 1px #ffe4b3;font:italic clamp(19px,5vw,30px) KaiTi,serif}
+.post span{top:calc(100% + 17px);left:0;right:0;color:#fff1db;font-size:15px}
+#open.post{margin-bottom:70px}
+#open.post.lift,#story #wax.post.broken{animation:post-away 1.75s both}
+:is(.broken,.lift) .fold{animation:unfold-post .75s .26s ease-in-out both}
+:is(.broken,.lift) b{transition:.28s;opacity:0;scale:.72}
+:is(.broken,.lift) .insert{animation:pull-note .92s .79s ease-in-out both}
+@keyframes post-away{0%{transform:rotate(-2deg)}46%,69%{transform:translateY(13%);opacity:1}78%{opacity:1}100%{transform:translateY(55%);opacity:0}}
+@keyframes unfold-post{0%{transform:rotateX(0);z-index:4}50%{z-index:4}51%{z-index:1}100%{transform:rotateX(176deg);z-index:1}}
+@keyframes pull-note{0%{transform:none}70%{transform:translateY(-72%)}100%{transform:translateY(-96%) scale(1.12)}}
+#story .letter-area .sheet,body:not(.story) article{
+ position:relative;background:#fff6e6 url(rose-berry.svg) top center/100% auto no-repeat;
+ color:#522f31;border-radius:5px;outline:1px solid #bd846754;outline-offset:-9px;
+ padding:clamp(64px,16vw,91px) 9% 36px;font:normal 19px/1.75 "Kaiti SC",KaiTi,Georgia,serif;
+ box-shadow:0 20px 50px #12071a55
+}
+#story .letter-area .sheet .kicker{text-align:center;color:#994951;letter-spacing:.11em;margin-bottom:22px}
+#story .letter-area .sheet .signature{color:#863c46;font:24px var(--script),KaiTi,serif;margin-top:22px}
+#story .letter-area .sheet p{line-height:1.85}
+#story .letter-area .sheet:after{content:"✦  ♡  ✦";display:block;text-align:center;color:#b46460;font:15px Georgia;margin-top:22px}
+@media(prefers-reduced-motion:reduce){#open.post.lift,.post *{animation:none!important}}
+
+.letter-area>p,.post span{transition:opacity .25s}
+.letter-area:has(.broken)>p,.post.lift span{opacity:0}

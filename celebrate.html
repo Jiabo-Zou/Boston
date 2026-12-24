@@ -7,12 +7,6 @@ body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,#385a4
 main{text-align:center;width:min(100%,490px)}
 header,footer{color:#f1dfbb;letter-spacing:.16em;font-size:12px;margin:24px auto}
 button{font:inherit;cursor:pointer}
-#open{position:relative;display:block;border:none;width:min(100%,350px);height:214px;border-radius:10px;background:#efe1c9;margin:90px auto 64px;box-shadow:0 26px 46px #12281dc4;perspective:800px}
-#open:before{content:"";position:absolute;inset:0;background:#ffeed8;clip-path:polygon(0 0,100% 0,50% 65%);transform-origin:top;transition:transform .55s}
-#open:after{content:"♥";position:absolute;inset:45% 0 auto;margin:auto;width:56px;height:56px;border-radius:50%;color:#ffe1b6;background:#b44c37;box-shadow:0 4px 6px #78302466,inset 0 0 0 4px #c36348;font:28px/56px Georgia}
-#open span{position:absolute;inset:auto 0 14px;color:#624b35}
-#open.lift:before{transform:rotateX(165deg)}
-#open.lift:after{opacity:0}
 article{background:#fffaf0;box-shadow:0 20px 45px #0c171c66;padding:36px clamp(20px,6vw,44px);border-radius:6px;outline:1px solid #d6be99;outline-offset:-10px;overflow-wrap:anywhere;animation:reveal .72s ease-out}
 @keyframes reveal{from{opacity:0;transform:translateY(60px)}}
 @media(prefers-reduced-motion:reduce){article{animation:none}#open:before{transition:none}}
@@ -25,13 +19,13 @@ section{border-top:1px solid #dcc49d;padding-top:16px}
 #receive:disabled{opacity:.6}
 small{display:block;margin:12px;color:#71634f}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="unwrap.css?v=17"></head>
-<body><main><header>ONLINE RC</header><button id="open" hidden><span></span></button>
+</style><link rel="stylesheet" href="unwrap.css?v=18"></head>
+<body><main><header>ONLINE RC</header><button id="open" class="post" hidden><i class="insert"></i><i class="pocket"></i><i class="fold"></i><b aria-hidden="true"></b><span></span></button>
 <article hidden><div id="kind"></div><h1 tabindex="-1"></h1><div id="date"></div><strong id="where"></strong>
 <p id="to"></p><p id="note"></p><p id="from"></p>
 <section hidden><div aria-hidden="true">🎁</div><p id="status" role="status"></p><div id="answer" hidden><p></p><button id="waiting"></button> <button id="receive"></button></div><small></small><div id="fallback" hidden><p></p><button id="copy"></button><textarea readonly hidden></textarea></div></section></article>
 <footer></footer></main>
-<script src="gift-wording.js?v=16"></script><script src="unwrap.js?v=17"></script>
+<script src="gift-wording.js?v=16"></script><script src="unwrap.js?v=18"></script>
 <script>
 const $=s=>document.querySelector(s),api='https://qxz-boston-shared.safesole256.chatgpt.site/collection'
 let c,timer,working=false
@@ -98,6 +92,7 @@ try{
  }else{
  if(!['guest','host','name','date','note','id','event'].every(k=>typeof c[k]==='string'&&c[k].length>0))throw Error()
  document.documentElement.lang=c.zh?'zh-CN':'en'
+ $('#open b').textContent=Array.from(c.host)[0].toUpperCase()
  $('#open').hidden=false
  $('#open span').textContent=tr('Open your letter','开启信件')
  $('footer').textContent=tr('For ','致 ')+c.guest
@@ -131,7 +126,7 @@ try{
     timer=setInterval(()=>{if(!document.hidden)sync()},10000)
     sync()
    }
-  },matchMedia('(prefers-reduced-motion:reduce)').matches||c.wrap==="box"?0:500)
+  },matchMedia('(prefers-reduced-motion:reduce)').matches||c.wrap==="box"?0:1680)
  }
  if(c.wrap==="box")unwrap(c,tr,$("#open").onclick)
 }
