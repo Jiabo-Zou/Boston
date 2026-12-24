@@ -402,35 +402,10 @@ function unwrap(card,t,reveal) {
   heading(t('A gift from ','来自 ')+host,t('Just for you','只为你准备'))
   const deck=el(scene,'div','flip-deck')
   const faces=el(deck,'div','faces')
-  const front=el(faces,'div','giftcard rose-front')
-  front.innerHTML=`<svg class="puppy" viewBox="0 0 300 300" aria-hidden="true">
-   <defs>
-    <radialGradient id="fur" cx=".42" cy=".28" r=".7"><stop stop-color="#fff6dd"/><stop offset=".65" stop-color="#ffcf91"/><stop offset="1" stop-color="#de884a"/></radialGradient>
-    <linearGradient id="ear" x2=".3" y2="1"><stop stop-color="#fbb56d"/><stop offset="1" stop-color="#a55032"/></linearGradient>
-    <path id="spark" d="M0 -13Q1 -1 10 0Q1 1 0 13Q-1 1 -10 0Q-1 -1 0 -13" fill="#ffe3a3"/>
-    <g id="eye"><ellipse rx="11" ry="14" fill="#442027"/><circle cx="-3" cy="-5" r="4" fill="white"/><circle cx="4" cy="6" r="2" fill="#eba87a"/></g>
-   </defs>
-   <circle cx="150" cy="156" r="120" fill="#ffbfaf" fill-opacity=".12" stroke="#ffd990" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="2"/>
-   <g fill="#ffe8c0"><circle cx="72" cy="94" r="3"/><circle cx="242" cy="212" r="3"/><circle cx="66" cy="220" r="3"/><circle cx="193" cy="65" r="2"/></g>
-   <use href="#spark" x="43" y="107"/><use href="#spark" x="232" y="82"/><use href="#spark" x="259" y="176"/>
-   <g stroke="#78392c" stroke-width="3" stroke-linejoin="round">
-    <path fill="url(#ear)" d="M112 119Q83 97 65 132Q30 212 88 196L111 162M194 119Q232 97 242 149Q258 212 211 193L190 155"/>
-    <path fill="url(#fur)" d="M84 151C77 108 116 85 150 85S224 110 216 154C235 214 67 217 84 151Z"/>
-    <path fill="#c32b4e" d="M92 113Q115 17 220 56Q178 58 201 106Z"/>
-    <path d="M102 101Q148 77 199 102" stroke="#fff0d9" stroke-width="24" stroke-linecap="round"/>
-    <circle cx="217" cy="54" r="17" fill="#fff1d7" stroke="none"/>
-    <path fill="#fff1d6" d="M139 117Q150 105 161 117L163 149C201 163 177 189 150 185C121 190 101 163 137 149Z" stroke="none"/>
-    <path fill="#fb8290" d="M141 166Q150 196 159 166Z"/>
-    <path fill="#52232a" d="M140 149Q150 143 160 149Q150 167 140 149Z"/>
-    <path d="M150 155Q143 173 132 161M150 155Q157 173 168 161" fill="none" stroke-linecap="round"/>
-   </g>
-   <use href="#eye" x="117" y="139"/><use href="#eye" x="183" y="139"/>
-   <g fill="#ef896e"><ellipse cx="107" cy="160" rx="11" ry="5"/><ellipse cx="193" cy="160" rx="11" ry="5"/></g>
-   <rect x="87" y="189" width="126" height="67" rx="9" fill="#c72c50" stroke="#ffde99" stroke-width="2"/>
-   <path fill="#ffda93" d="M87 210H213V223H87ZM142 189H158V256H142Z"/>
-   <g fill="url(#fur)" stroke="#8f4736" stroke-width="2"><ellipse cx="110" cy="193" rx="19" ry="14"/><ellipse cx="190" cy="193" rx="19" ry="14"/></g>
-   <path fill="#ed5971" stroke="#fff0bc" stroke-width="2" d="M150 237C94 204 141 193 150 211C159 193 206 204 150 237Z"/>
-  </svg>`
+  const front=el(faces,'div','giftcard cake-front')
+  const illustration=el(front,'img')
+  illustration.src='puppy-cake.svg'
+  illustration.alt=t('A puppy in a Santa hat with a strawberry cake','戴圣诞帽的小狗和草莓蛋糕')
   const box=el(faces,'div','giftcard inside')
   const flip=button(deck,'flip-tap','',()=>{
    const open=deck.classList.toggle('flipped')
@@ -445,40 +420,8 @@ function unwrap(card,t,reveal) {
   cue.textContent='轻触卡片，翻开惊喜'
   box.setAttribute('aria-hidden','true')
   flip.setAttribute('aria-pressed','false')
-  const ornament=el(box,'div','ornament')
-  ornament.setAttribute('aria-hidden','true')
-  ornament.innerHTML=`<svg viewBox="0 0 400 164" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-   <linearGradient id="silk" x2=".26" y2="1"><stop stop-color="#a13855"/><stop offset=".23" stop-color="#f78aa5"/><stop offset=".45" stop-color="#ffc1cc"/><stop offset=".7" stop-color="#de5f82"/><stop offset="1" stop-color="#9c244b"/></linearGradient>
-   <linearGradient id="metal" x2="1" y2=".5"><stop stop-color="#bc7240"/><stop offset=".38" stop-color="#fff2c3"/><stop offset=".65" stop-color="#d19858"/><stop offset="1" stop-color="#9e512c"/></linearGradient>
-   <linearGradient id="rose" x2=".5" y2="1"><stop stop-color="#fff6ee"/><stop offset=".27" stop-color="#fdb2c0"/><stop offset=".82" stop-color="#e97491"/><stop offset="1" stop-color="#a63657"/></linearGradient>
-   <g id="flake" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path id="arm" d="M0 0V-25M-6 -20L0 -14L6 -20M-5 -10L0 -6L5 -10"/>
-    <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
-   </g>
-   <g id="satin">
-    <path fill="url(#silk)" stroke="#ffdcbe" d="M201 69C167 65 169 120 112 118L130 131L129 146C182 127 168 89 201 77Z"/>
-    <path fill="#9d254a" d="M199 68C157 54 108 35 110 67Q120 102 199 77Z"/>
-    <path fill="url(#silk)" stroke="#ffdab8" d="M198 72C142 14 118 21 110 61C106 74 116 81 130 84C107 54 178 76 198 77Z"/>
-    <path fill="url(#silk)" stroke="#ffe4c9" d="M194 73C171 69 141 56 149 44C162 25 197 68 198 72Z"/>
-    <path d="M125 56C132 46 155 50 181 68M141 128C167 116 163 91 185 81" stroke="#fff1db" stroke-width="1.2" opacity=".72"/>
-   </g>
-  </defs>
-  <g color="#b77845" opacity=".8">
-   <path d="M51 0V67M347 0V87M311 0V26M85 0V28" stroke="url(#metal)"/>
-   <use href="#flake" transform="translate(51 90)"/><use href="#flake" transform="translate(347 106) scale(.85)"/>
-   <use href="#flake" transform="translate(311 40) scale(.6)"/><use href="#flake" transform="translate(85 41) scale(.55)"/>
-   <path fill="url(#metal)" id="starlet" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10" transform="translate(87 123)"/>
-   <use href="#starlet" x="226" y="-39"/><use href="#starlet" x="-41" y="16"/><use href="#starlet" x="179" y="-103"/>
-  </g>
-  <use href="#satin"/><use href="#satin" transform="translate(400) scale(-1 1)"/>
-  <rect x="187" y="58" width="26" height="29" rx="8" fill="url(#silk)" stroke="#ffdfc6"/>
-  <path d="M200 87v16" stroke="url(#metal)" stroke-width="3"/>
-  <path d="M200 145C187 135 166 123 174 107C178 98 193 97 200 108C207 97 222 98 226 107C234 123 213 135 200 145Z" fill="url(#rose)" stroke="url(#metal)" stroke-width="3.5"/>
-  <path d="M179 114Q181 104 189 105" stroke="white" stroke-width="3" stroke-linecap="round"/>
-  </svg>`
   const body=el(box,'div','gift-copy')
-  el(body,'div','gift-mark','✦   G I F T   C A R D   ✦')
+  el(body,'div','gift-mark','Gift Card')
   el(body,'h2','',t('For ','致 ')+guest)
   el(body,'p','',surprise)
   el(body,'div','gift-sig','— '+host)

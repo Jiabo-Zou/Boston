@@ -150,24 +150,20 @@ body.story{
 .story .wish{line-height:1.65;text-wrap:balance}
 #scene.winter-scene{gap:10px}
 #scene .giftcard{
- position:relative;isolation:isolate;width:min(100%,418px);margin:auto;
- padding:0 0 28px;border-radius:24px;color:#773049;overflow:hidden;
- background:
- radial-gradient(ellipse at 50% 53%,#fffaf5ee 6%,#ffe7ed99 59%,transparent 87%),
- repeating-linear-gradient(100deg,#fff2ef44 0 16px,#ffcad444 16px 32px),
- linear-gradient(135deg,#ffdce2,#ffbacd 75%,#ffd5df);
- border:1px solid #ffe5ce;outline:1px solid #b66b4677;outline-offset:-10px;
- box-shadow:0 28px 72px #020613b8,0 0 70px #ef829821,inset 0 0 0 5px #fff9eb55;
+ position:relative;isolation:isolate;width:100%;overflow:hidden;
+ background:#fff9e9;border-radius:9px;box-shadow:0 24px 58px #02061391,0 2px 2px #482c1d4d;
+ display:grid;align-items:center;
 }
-.giftcard:before{content:"✦  ❄  ✦";position:absolute;bottom:14px;left:0;right:0;text-align:center;letter-spacing:5px;color:#b56945;font:15px Georgia}
-.giftcard:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 36%,#fff7ef73 50%,transparent 65%);animation:glint 2.7s both .32s}
-@keyframes glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
-.ornament svg{display:block;width:100%;height:auto;max-height:25svh;filter:drop-shadow(0 3px 3px #93324f25)}
-.gift-copy{margin:2px 8% 20px;display:grid;gap:13px;text-align:center}
-.gift-mark{color:#985037;font:700 13px var(--serif);letter-spacing:.16em}
-.story .gift-copy h2{font:600 clamp(30px,5.4svh,46px)/1.18 var(--serif);color:#8b284b}
-.gift-copy p{color:#653047;font-size:clamp(16px,2.25svh,20px);line-height:1.85;white-space:pre-wrap;text-wrap:pretty}
-.gift-sig{font:30px var(--script);color:#963557}
+.cake-front img{display:block;width:100%;aspect-ratio:4/5}
+#scene .inside{padding:43% 11% 22%;color:#573b33;align-content:center}
+.inside:before,.inside:after{content:"";position:absolute;inset:0;z-index:-1;background:url('puppy-note.svg') center top/100% auto no-repeat}
+.inside:before{mask-image:linear-gradient(#000 41cqw,transparent 45cqw)}
+.inside:after{background-position:center bottom;mask-image:linear-gradient(to top,#000 17cqw,transparent 23cqw)}
+.gift-copy{display:grid;gap:10px;text-align:center;min-width:0;overflow-wrap:anywhere;font-family:var(--script),"Kaiti SC",KaiTi,serif}
+.gift-mark{color:#b94242;font:700 clamp(26px,4svh,35px)/1 var(--script);transform:rotate(-4deg)}
+.story .gift-copy h2{font:600 clamp(21px,3.4svh,28px)/1.35 "Kaiti SC",KaiTi,serif;color:#37695d}
+.gift-copy p{font-size:clamp(16px,2.2svh,19px);line-height:1.65;white-space:pre-wrap}
+.gift-sig{color:#97504b;font-size:20px;justify-self:end}
 #scene.accepted .yes-response .love-note{font:500 clamp(34px,5.3svh,45px)/1.24 var(--script);color:#f9e1c0;white-space:nowrap}
 .love-note span{display:inline-block;color:#ff96a6;font:24px Georgia;vertical-align:middle;animation:beat 1.9s ease-in-out infinite}
 .finish-gallery{display:grid;width:100%;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));align-items:start}
@@ -280,25 +276,12 @@ body.story{
  #story .ask:has(.chase){gap:clamp(13px,3vh,26px)}
  #story .ask:has(.chase) .new-year{font-size:clamp(18px,3.5vh,28px)}
 }
-.flip-deck{width:min(100%,418px);margin:auto;position:relative;perspective:1250px}
+.flip-deck{--card:min(100%,clamp(268px,50svh,412px));width:var(--card);container-type:inline-size;margin:auto;position:relative;perspective:1250px}
 .faces{display:grid;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.25,.68,.22,1)}
 .flipped .faces{transform:rotateY(180deg)}
 #scene .faces .giftcard{grid-area:1/1;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #scene .inside{transform:rotateY(180deg)}
-#scene .rose-front{display:grid;justify-items:center;align-content:center;gap:24px;padding:44px 22px 54px;color:#ffe1b6;
- background:radial-gradient(ellipse at 40% 0,#d77288,transparent 72%),repeating-linear-gradient(118deg,transparent 0 14px,#ffffff07 14px 15px),linear-gradient(135deg,#ad355d,#680f33);
- outline:1px solid #ffdbab88}
-.rose-front:before{color:#ffd7a4}
-.rose-front .foil{letter-spacing:5px;color:#ffd8ad}
-.seal{display:grid;place-items:center;border-radius:50%;width:96px;height:96px;
- border:1px solid #ffdbc0;outline:1px solid #ffc18c77;outline-offset:5px;position:relative;
- font:italic 54px Georgia;background:linear-gradient(150deg,#df6276,#951235 68%,#d24c69);box-shadow:0 10px 24px #37021566,inset 0 0 0 5px #7e032845;text-shadow:0 2px 2px #7c0e39}
-.seal:after{content:'♥';position:absolute;bottom:-15px;font:22px Georgia}
-.for-you{font:italic clamp(23px,6vw,32px) Georgia;text-wrap:balance}
-.story .flip-tap{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;z-index:2}
-.flip-deck:not(.flipped) .inside:after{animation:none;opacity:0}
-@media(max-height:600px){.rose-front .foil{display:none}.gift-copy{gap:6px}.story .gift-copy h2{font-size:24px}}
-
+.story .flip-tap{position:absolute;inset:0;width:100%;height:100%;border-radius:9px;z-index:2}
 @media(max-width:600px) and (max-height:660px){
  #story .ask:has(.chase){gap:10px}
  #story .ask:has(.chase) .new-year{font-size:18px;line-height:1.4}
@@ -308,9 +291,6 @@ body.story{
 
 #scene.intro #present{margin-block:auto}
 #story .jar-heading h2{line-height:1.27}
-#scene .rose-front{padding:18px;align-content:center}
-#scene .puppy{display:block;width:100%;max-height:48svh;filter:drop-shadow(0 10px 12px #510d334d)}
-#scene .rose-front:before{content:none}
 .story main{overflow:visible}
 #scene:has(.ask){width:min(100%,720px)}
 #story .ask:has(.chase) h2.new-year,.accepted .ask .hint{white-space:pre-line;line-height:1.75;text-align:left;font:500 clamp(16px,min(2.65svh,3vw),24px)/1.75 var(--serif);letter-spacing:.02em;text-wrap:pretty}
