@@ -19,3 +19,14 @@ function giftWording(card){
  const choose=(value,legacy,fallback)=>typeof value!=='string'||!value.trim()||legacy.includes(value.trim())?fallback:value
  return {secret:choose(card?.secret,defaults,gift),question:choose(card?.question,wishes,wish),wish}
 }
+
+// A Christmas preview can carry personal names in the fragment, like a letter link.
+function christmasCard(names=''){
+ const [host,recipient]=names.split('~').map(x=>x.trim().slice(0,45))
+ return {christmas:true,guest:'贝贝',nickname:'贝贝球',host:host||'Z',greeting:'致可爱的',
+ note:'虽然有一点迟，但是祝你平安夜和圣诞节快乐！愿这一年有更多值得珍藏的小美好。',
+ question:`希望2027年，我们都能平安健康。
+愿你在新的一年里，吃到喜欢的美食，睡够喜欢的懒觉，做自己喜欢的事情，少一点烦恼，多一点顺心。
+有机会的话，也希望我们能了解彼此，继续成长，成为理想的自己。
+提前祝你新年快乐${recipient?"，"+recipient:""}！`}
+}

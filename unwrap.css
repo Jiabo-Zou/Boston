@@ -305,3 +305,19 @@ body.story{
  #scene .chase{height:57px}
  #story .chase button{min-width:112px;padding:9px 12px;font-size:16px}
 }
+
+#scene.intro #present{margin-block:auto}
+#story .jar-heading h2{line-height:1.27}
+#scene .rose-front{padding:18px;align-content:center}
+#scene .puppy{display:block;width:100%;max-height:48svh;filter:drop-shadow(0 10px 12px #510d334d)}
+#scene .rose-front:before{content:none}
+.story main{overflow:visible}
+#scene:has(.ask){width:min(100%,720px)}
+#story .ask:has(.chase) h2.new-year,.accepted .ask .hint{white-space:pre-line;line-height:1.75;text-align:left;font:500 clamp(16px,min(2.65svh,3vw),24px)/1.75 var(--serif);letter-spacing:.02em;text-wrap:pretty}
+#story .ask:has(.chase){gap:clamp(14px,2.6svh,24px)}
+#scene .sheet p{white-space:pre-wrap}
+#scene section{width:min(100%,480px)}
+#scene #answer button{margin:6px;padding:11px 16px;border:1px solid #27503d;border-radius:28px;font-size:16px}
+#scene #receive{background:#27503d;color:white}
+#scene #status,#scene #answer p{margin:12px auto}
+#scene section small{font-size:13px;line-height:1.5}

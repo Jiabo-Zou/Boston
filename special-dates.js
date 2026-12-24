@@ -67,7 +67,7 @@ function records(){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html?v=15',location.href)
+ const url=new URL('celebrate.html?v=16',location.href)
  url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
@@ -88,12 +88,9 @@ function makeCard(row,date,old=null,style='box'){
  <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
  <label hidden>${tr('Time and meeting place','时间和地点')}<input name="where" maxlength="130"></label>
  <label>${tr('Your message','留言')}<textarea name="note" rows="4" maxlength="450" required></textarea></label>
- <div id="extras"><details><summary style="cursor:pointer">${tr('Personalize your gift','自定义礼盒')}</summary><label>${tr('Photo link (optional, HTTPS)','照片链接（可选，HTTPS）')}<input name="photo" type="url" pattern="https://.+" maxlength="400"></label>
- <label>${tr('More photos (one HTTPS link per line, up to 11)','更多照片（每行一个 HTTPS 链接，最多十一张）')}<textarea name="album" rows="2" maxlength="3500"></textarea></label>
- <label>${tr('Three or four star messages (one per line)','三至四颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
- <label>${tr('Gift card message','礼物卡寄语')}<input name="secret" maxlength="140"></label><label>${tr('Photo captions, one per line','照片说明，每行一句')}<textarea name="captions" maxlength="360"></textarea></label>
- <label>${tr('New Year wish','新年心愿')}<input name="question" maxlength="140"></label>
- <small>${tr('Blank scenes use example text and a sunset photo. Preview before sharing. The last wish is playful and records no answer.','空白场景使用示例文字和晚霞照片，分享前请预览。最后的心愿仅供娱乐，不记录回答。')}</small></details></div>
+ <div id="extras"><details><summary style="cursor:pointer">${tr('Personalize your gift','自定义礼盒')}</summary> <label>${tr('Three or four star messages (one per line)','三至四颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
+ <label>${tr('Gift card message','礼物卡寄语')}<input name="secret" maxlength="140"></label> <label>${tr('New Year wish','新年心愿')}<textarea name="question" rows="6" maxlength="300"></textarea></label>
+ <small>${tr('Preview before sharing. The wish records no answer.','分享前请预览。最后的心愿不记录回答。')}</small></details></div>
  <label>${tr('Gift status','礼物状态')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','已寄出')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small data-receipt hidden></small>
  <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
@@ -102,6 +99,10 @@ function makeCard(row,date,old=null,style='box'){
  studio.querySelector('.exit').onclick=()=>studio.close()
  const form=studio.querySelector('form'),f=form.elements
  const isBox=style==='box'
+ const xmas=isBox&&date==='2026-12-25'&&/圣诞|christmas/i.test(row.name)
+ const personal=new URLSearchParams(location.hash.slice(1)).get('xmas')||''
+ const preset=christmasCard(personal)
+ const original=xmas?records().filter(c=>c?.date==='2026-12-24'&&c.wrap!=='box'&&c.note&&(c.guest===preset.guest||c.greeting===preset.greeting||c.note===preset.note)&&/平安夜/.test(c.name)).at(-1):null
  const saved=copies(row,date,style)
  if(saved.length){
   const choice=document.createElement('select')
@@ -132,16 +133,13 @@ function makeCard(row,date,old=null,style='box'){
 
  f.wrap.value=old?old.wrap||'letter':style
  if(!old&&style==='box'){f.guest.value='Sweetheart';f.host.value='Z'}
- f.photo.value=old?.photo||''
- f.album.value=(old?.album||[]).join('\n')
  f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'],['多一些相聚的时光','一起去没去过的地方','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'])).join('\n')
  const wording=giftWording(old)
  f.secret.value=wording.secret
- f.captions.value=(old?.captions||[]).join('\n')
  f.question.value=wording.question
  f.wrap.onchange=()=>{
   form.querySelector('button[type=submit]').textContent=old?tr('Save changes','保存修改'):f.wrap.value==='box'?tr('Save gift box','保存礼盒'):tr('Save letter','保存信件')
-  studio.querySelector('#extras').hidden=f.album.disabled=f.stars.disabled=f.photo.disabled=f.secret.disabled=f.wrap.value!=='box'
+  studio.querySelector('#extras').hidden=f.stars.disabled=f.wrap.value!=='box'
   f.secret.required=f.wrap.value==='box'
  }
  f.wrap.onchange()
@@ -161,23 +159,35 @@ function makeCard(row,date,old=null,style='box'){
  showReceipt()
  f.kind.onchange()
  if(old)f.note.value=old.note
- let custom=typeof old?.greeting==='string'
+ let opening=old?.greeting
+ if(xmas&&(!old||['贝贝','贝贝球','Sweetheart'].includes(old.guest))){
+  const source=original||preset
+  if(!old||old.guest==='Sweetheart')f.guest.value=preset.guest
+  if(!old||(!old.christmas&&personal&&!old.gift))f.gift.value='sent'
+  if((!old||/^(Z|zjb)$/i.test(old.host))&&(original||personal))f.host.value=personal?preset.host:source.host
+  if(!old||old.note===template||(!old.christmas&&(personal||original))){
+   f.note.value=source.note
+   opening=source.greeting??preset.greeting
+  }
+  if(!old?.question||(personal&&!old.christmas)||wording.question===wording.wish)f.question.value=preset.question
+ }
+ let custom=typeof opening==='string'
  function defaultOpening(){
   const guest=f.guest.value.trim()
   return guest?greeting({guest,zh:document.documentElement.lang.startsWith('zh')}):''
  }
- f.opening.value=custom?old.greeting:defaultOpening()
+ f.opening.value=custom?opening:defaultOpening()
  f.guest.oninput=()=>{if(!custom)f.opening.value=defaultOpening()}
  f.opening.oninput=()=>{custom=true}
  form.onsubmit=e=>{
   e.preventDefault()
   const lines=field=>field.value.split('\n').map(x=>x.trim()).filter(Boolean)
-  const stars=lines(f.stars),album=lines(f.album)
-  if(f.wrap.value==='box'&&((stars.length<3||stars.length>4)||album.length>11||album.some(x=>!/^https:\/\/.+/i.test(x))||!f.secret.value.trim())){
-   form.querySelector('p').textContent=tr('Enter three or four wishes, up to eleven extra HTTPS photo links and a gift card message.','请填写三至四句祝福、最多十一个额外的 HTTPS 照片链接和礼物卡寄语。')
+  const stars=lines(f.stars)
+  if(f.wrap.value==='box'&&(stars.length<3||stars.length>4||!f.secret.value.trim())){
+   form.querySelector('p').textContent=tr('Enter three or four wishes and a gift card message.','请填写三至四句祝福和礼物卡寄语。')
    return
   }
-  const c={v:6,wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,album,captions:f.captions.value.split('\n').slice(0,12),question:f.question.value.trim(),photo:f.photo.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const c={v:6,wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,christmas:xmas,question:f.question.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:(xmas&&!!personal)||document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
   if(e.submitter?.value==='preview'){
