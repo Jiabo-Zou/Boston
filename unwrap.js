@@ -1,7 +1,8 @@
 function unwrap(card,t,reveal) {
  const $=s=>document.querySelector(s)
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
- const {guest,host}=card
+ const {guest}=card
+ const host=card.host.trim().toLowerCase()==='zjb'?'Z':card.host
  const initial=Array.from(host)[0].toUpperCase()
  const el=(parent,tag,cls='',text='')=>{
   const e=document.createElement(tag)
@@ -19,7 +20,8 @@ function unwrap(card,t,reveal) {
  const sample=(xs,fallback)=>fallback.map((str,i)=>typeof xs?.[i]==='string'&&xs[i].trim()?xs[i]:str)
  const wishes=sample(card.stars,t(['I love the way you laugh before you finish a story.','You always notice the little things.','May we always laugh this easily together, for years and years.','With you, every moment can be a date.'],['喜欢你故事没讲完就先笑了。','你总能注意到小细节。','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。']))
  const {secret:surprise,question:finalWish,wish:defaultWish}=giftWording(card)
- let clearFire
+ let clearFire,onStoryResize
+ window.addEventListener('resize',()=>onStoryResize?.())
  const photos=[card.photo,...(Array.isArray(card.album)?card.album:[])].filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,12)
  if(card.preview&&card.id==='sample')photos.unshift('qxz-sunset.jpg')
  if(!photos.length)photos.push('qxz-sunset.jpg')
@@ -58,7 +60,7 @@ function unwrap(card,t,reveal) {
  const cue=el(bar,'span','tap-cue',t('Tap the background to continue','轻触空白处，翻到下一页'))
  const next=button(bar,'pill back','›',advance,t('Next scene','下一幕'))
  function advance(){
-  if(changing||index<0||index>=ids.length-1)return
+  if(next.disabled||changing||index<0||index>=ids.length-1)return
   changing=true
   if(!still)scene.animate([{opacity:1},{opacity:0,transform:'translateY(-8px)'}],{duration:330,easing:'ease-in'})
   after(320,()=>go(index+1))
@@ -85,8 +87,10 @@ function unwrap(card,t,reveal) {
  const hint=text=>el(scene,'p','hint',text)
  function go(n){
   if(n<0||n>=ids.length)return
-  clearFire?.();clearFire=null
+  onStoryResize=null;clearFire?.();clearFire=null
   changing=false
+  next.disabled=false
+  cue.textContent=t('Tap the background to continue','轻触空白处，翻到下一页')
   index=n;epoch++
   root.dataset.step=n
   progress.hidden=by.hidden=false;bar.hidden=n===ids.length-1
@@ -247,7 +251,7 @@ function unwrap(card,t,reveal) {
   function light(){
    if(glass.disabled)return
    const version=epoch
-   const word='Sweetheart'
+   const word='Special One'
    glass.disabled=true
    const sparks=Array.from(glass.children,i=>{
     const dot=i.getBoundingClientRect(),jar=glass.getBoundingClientRect()
@@ -432,7 +436,25 @@ function unwrap(card,t,reveal) {
   }
   const msg=el(scene,'p','wish',t('Tap a star to read a wish.','轻触星星，看看藏在里面的话。'));msg.setAttribute('aria-live','polite')
   lit.clear()
+  // Reject crowded or nearly parallelogram-shaped constellations.
+  const width=Math.max(126,sky.clientWidth-84),height=Math.max(126,sky.clientHeight-84)
+  let points=[[-.93,.3],[-.45,-.91],[.2,.84],[.86,-.38]]
+  for(let n=0;n<350;n++){
+   const p=wishes.map(()=>[2*Math.random()-1,2*Math.random()-1])
+   const span=k=>Math.max(...p.map(a=>a[k]))-Math.min(...p.map(a=>a[k]))
+   if(span(0)<1.22||span(1)<1.18)continue
+   if(p.some(([x,y],i)=>p.slice(i+1).some(([a,b])=>
+     Math.hypot(x-a,y-b)<.68||Math.hypot(width*(x-a),height*(y-b))<138)))continue
+   if([1,2,3].some(i=>{
+    const delta=k=>2*(p[0][k]+p[i][k])-p.reduce((s,a)=>s+a[k],0)
+    return Math.hypot(delta(0),delta(1))<.78
+   }))continue
+   if(!p.some(([x,y])=>Math.abs(x)<.33||Math.abs(y)<.33))continue
+   points=p
+   break
+  }
   wishes.forEach((wish,i)=>{
+   const [x,y]=points[i]
    const star=button(sky,lit.has(i)?'lit':'','✦',()=>{
     lit.add(i);star.className='lit';msg.textContent=wish
     if(!still)msg.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:470})
@@ -451,6 +473,8 @@ function unwrap(card,t,reveal) {
      }
     }
    },t('Star ','星星 ')+(i+1))
+   star.style.setProperty('--x','calc('+ (50+50*x)+'% - '+(x*42)+'px)')
+   star.style.setProperty('--y','calc('+ (50+50*y)+'% - '+(y*42)+'px)')
    star.style.animationDelay=(-i*.96)+'s'
    star.style.animationDuration=(3.3+i*.44)+'s'
   })
@@ -458,7 +482,27 @@ function unwrap(card,t,reveal) {
  function ticket(){
   scene.classList.add('winter-scene')
   heading(t('A gift from ','来自 ')+host,t('Just for you','只为你准备'))
-  const box=el(scene,'div','giftcard')
+  const deck=el(scene,'div','flip-deck')
+  const faces=el(deck,'div','faces')
+  const front=el(faces,'div','giftcard rose-front')
+  el(front,'div','foil','✦   ·   ✧   ·   ✦')
+  el(front,'div','seal',initial)
+  el(front,'div','for-you','For '+guest)
+  el(front,'div','foil','❄')
+  const box=el(faces,'div','giftcard inside')
+  const flip=button(deck,'flip-tap','',()=>{
+   const open=deck.classList.toggle('flipped')
+   flip.setAttribute('aria-pressed',String(open))
+   flip.setAttribute('aria-label',open?'翻回正面':'翻开礼物卡')
+   box.setAttribute('aria-hidden',String(!open))
+   front.setAttribute('aria-hidden',String(open))
+   next.disabled=!open
+   cue.textContent=open?'轻触空白处，翻到下一页':'轻触卡片，翻开惊喜'
+  },'翻开礼物卡')
+  next.disabled=true
+  cue.textContent='轻触卡片，翻开惊喜'
+  box.setAttribute('aria-hidden','true')
+  flip.setAttribute('aria-pressed','false')
   const ornament=el(box,'div','ornament')
   ornament.setAttribute('aria-hidden','true')
   ornament.innerHTML=`<svg viewBox="0 0 400 164" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -504,7 +548,7 @@ function unwrap(card,t,reveal) {
   const title=el(ask,'h2','',text)
   if(text===defaultWish){
    title.className='new-year'
-   title.textContent='新的一年，愿我们\n继续陪在彼此身边，\n一起成长，一起生活，\n把梦想一点点变成日常。'
+   title.textContent='新的一年，愿我们\n继续陪在彼此身边，\n一起成长，一起生活，\n一起度过更多平凡\n却充满意义的春节时光。'
   }
   const yes=button(ask,'choice primary',t('Yes','好呀'),celebrate)
   function celebrate(){
@@ -525,10 +569,56 @@ function unwrap(card,t,reveal) {
    burst(heart,true)
   }
   const field=el(ask,'div','chase')
-  let moves=0,x=0,y=0,blockedUntil=0
+  let moves=0,blockedUntil=0
   const replies=['Really?', 'Are you sure?', 'Think again?', 'Catch me!', 'Almost!', 'One last try?']
   const no=button(field,'choice',t('No','不要'),hop)
   no.setAttribute('aria-live','polite')
+  // Pick targets in viewport space, leaving the wish and controls readable.
+  const visited=[]
+  function scatter(){
+   if(!no.isConnected)return
+   const src=no.getBoundingClientRect()
+   const w=no.offsetWidth,h=no.offsetHeight
+   const vw=document.documentElement.clientWidth,vh=window.innerHeight
+   const pad=16, dx=vw-w-2*pad,dy=vh-h-2*pad
+   const avoid=[progress,by,ask.querySelector('.kicker'),title,yes,back,next]
+    .map(node=>node.getBoundingClientRect())
+   const scale=Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)
+   const extraX=(scale-1)*yes.offsetWidth/2,extraY=(scale-1)*yes.offsetHeight/2
+   const startX=src.left+src.width/2,startY=src.top+src.height/2
+   let best=null,score=-Infinity
+   for(let i=0;i<200;i++){
+    const u=Math.random(),v=Math.random()
+    const left=pad+u*dx,top=pad+v*dy
+    if(avoid.some((r,k)=>{
+     const a=10+(k===4?extraX:0),b=10+(k===4?extraY:0)
+     return left+w+a>r.left&&left-a<r.right&&top+h+b>r.top&&top-b<r.bottom
+    }))continue
+    const distance=Math.hypot((left+w/2-startX)/vw,(top+h/2-startY)/vh)
+    const fresh=Math.min(.4,...visited.map(([x,y])=>Math.hypot(x-u,y-v)))
+    const across=Math.abs((left+w/2-startX)/vw)
+    const rank=Math.min(.65,distance)+fresh+.35*Math.min(.58,across)+Math.random()*.38
+    if(rank>score){score=rank;best={left,top,u,v}}
+   }
+   if(!best){
+    no.removeAttribute('style')
+    return
+   }
+   const {left,top,u,v}=best
+   visited.push([u,v])
+   no.getAnimations().forEach(a=>a.cancel())
+   const tilt=(Math.random()-.5)*14
+   Object.assign(no.style,{position:'fixed',zIndex:6,left:left+'px',top:top+'px',transform:'rotate('+tilt+'deg)'})
+   if(!still){
+    const x=startX-left-w/2,y=startY-top-h/2
+    no.animate([
+     {transform:'translate('+x+'px,'+y+'px) scale(.98)'},
+     {transform:'translate('+x*.43+'px,'+(y*.43-Math.min(36,top*.35))+'px) scale(.82)'},
+     {transform:'rotate('+tilt+'deg)'}
+    ],{duration:320,easing:'cubic-bezier(.24,.65,.25,1)'})
+   }
+  }
+  onStoryResize=()=>{if(moves&&no.isConnected)scatter()}
   function hop(event){
    if(event?.type==='click'&&event.detail&&performance.now()<blockedUntil)return
    if(++moves>replies.length){
@@ -537,20 +627,12 @@ function unwrap(card,t,reveal) {
     yes.focus({preventScroll:true})
    }else{
     no.textContent=replies[moves-1]
-    const dx=Math.max(0,(field.clientWidth-no.offsetWidth)/2-5)
-    const dy=Math.max(0,(field.clientHeight-no.offsetHeight)/2-5)
-    let a,b
-    for(let i=0;i<35;i++){
-     a=(Math.random()*2-1)*dx;b=(Math.random()*2-1)*dy
-     if(Math.hypot(a-x,b-y)>Math.min(108,Math.max(dx,dy)*.78)&&Math.abs(b-y)>dy*.3)break
-    }
-    x=a;y=b
-    no.style.transform='translate('+x+'px,'+y+'px) rotate('+((Math.random()-.5)*18)+'deg)'
-    blockedUntil=performance.now()+240
+    scatter()
+    blockedUntil=performance.now()+380
    }
    yes.style.transform='scale('+Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)+')'
   }
-  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still&&performance.now()>blockedUntil)hop(e)}
+  no.onpointermove=no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still&&performance.now()>blockedUntil)hop(e)}
  }
  function end(){
   el(scene,'div','moon','☽')
