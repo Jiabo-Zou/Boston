@@ -18,7 +18,8 @@ function unwrap(card,t,reveal) {
  }
  const sample=(xs,fallback)=>fallback.map((str,i)=>typeof xs?.[i]==='string'&&xs[i].trim()?xs[i]:str)
  const wishes=sample(card.stars,t(['I love the way you laugh before you finish a story.','You always notice the little things.','May we always laugh this easily together, for years and years.','With you, every moment can be a date.'],['喜欢你故事没讲完就先笑了。','你总能注意到小细节。','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。']))
- const surprise=card.secret||'有一份特别的礼物，悄悄为你准备好了。愿你拆开它的那一刻，笑得比我想象中还要开心。'
+ const {secret:surprise,question:finalWish,wish:defaultWish}=giftWording(card)
+ let clearFire
  const photos=[card.photo,...(Array.isArray(card.album)?card.album:[])].filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,12)
  if(card.preview&&card.id==='sample')photos.unshift('qxz-sunset.jpg')
  if(!photos.length)photos.push('qxz-sunset.jpg')
@@ -84,6 +85,7 @@ function unwrap(card,t,reveal) {
  const hint=text=>el(scene,'p','hint',text)
  function go(n){
   if(n<0||n>=ids.length)return
+  clearFire?.();clearFire=null
   changing=false
   index=n;epoch++
   root.dataset.step=n
@@ -237,7 +239,6 @@ function unwrap(card,t,reveal) {
   }else words.textContent=card.name+' · '
   el(words,'span','',guest)
   const holder=el(scene,'div','jar-holder')
-  const sub=el(holder,'p','hint',t('Tap the jar to free the fireflies','轻触玻璃瓶，放飞萤火虫'))
   const glass=button(holder,'','',light,t('Release fireflies','放飞萤火虫'))
   glass.id='jar'
   for(let i=0;i<36;i++){
@@ -246,42 +247,93 @@ function unwrap(card,t,reveal) {
   function light(){
    if(glass.disabled)return
    const version=epoch
-   glass.disabled=true;glass.className='released'
-   sub.textContent=''
-   const canvas=el(holder,'canvas');canvas.id='fire'
-   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',guest)
-   const ctx=canvas.getContext('2d'),w=canvas.width=860,h=canvas.height=260
-   const start=performance.now()
-   ctx.textAlign='center';ctx.textBaseline='middle'
-   ctx.font='600 165px Caveat, "Segoe Print", cursive'
-   ctx.fillText(guest,w/2,h/2,w-60)
-   const mask=ctx.getImageData(0,0,w,h).data
-   const dots=[]
-   for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=5){
-    if(mask[(y*w+x)*4+3]>96)dots.push([x,y])
-   }
-   const count=Math.min(1720,dots.length)
-   const points=Array.from({length:count},(_,i)=>{
-    const [x,y]=dots[Math.floor(i*dots.length/count)]
-    return {x,y,a:Math.random()*6.28,dx:Math.random()*180-90,dy:Math.random()*155-55}
+   const word='Sweetheart'
+   glass.disabled=true
+   const sparks=Array.from(glass.children,i=>{
+    const dot=i.getBoundingClientRect(),jar=glass.getBoundingClientRect()
+    return [(dot.x-jar.x)/jar.width,(dot.y-jar.y)/jar.height]
    })
+   glass.className='released'
+   // The small offscreen canvas samples the lettering only. The visible
+   // canvas spans the whole viewport, including the space above the jar.
+   const canvas=el(document.body,'canvas')
+   canvas.id='fire'
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',word)
+   const ctx=canvas.getContext('2d')
+   const mask=document.createElement('canvas')
+   const w=mask.width=960,h=mask.height=280
+   const ink=mask.getContext('2d',{willReadFrequently:true})
+   const sprite=document.createElement('canvas')
+   sprite.width=sprite.height=48
+   const brush=sprite.getContext('2d')
+   const gold=brush.createRadialGradient(24,24,0,24,24,24)
+   for(const [stop,color] of [[0,'#ffffed'],[.13,'#fff4c5'],[.22,'#ffe29dcd'],[.43,'#ffbe4f55'],[1,'#ffab3700']])gold.addColorStop(stop,color)
+   brush.fillStyle=gold;brush.fillRect(0,0,48,48)
+   const font='600 180px Caveat, "Segoe Print", cursive'
+   let points=[],start,box,dpr
+   function fit(){
+    dpr=Math.min(2,devicePixelRatio||1)
+    canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr)
+    ctx.setTransform(dpr,0,0,dpr,0,0)
+    const area=holder.getBoundingClientRect()
+    const jar=glass.getBoundingClientRect()
+    const width=Math.min(area.width,620)
+    box={width,cx:area.left+area.width/2,cy:area.top+area.height/2,
+         left:jar.left,top:area.top+area.height/2-jar.height/2+10,jw:jar.width,jh:jar.height}
+   }
+   function sampleWord(){
+    ink.font=font;ink.textAlign='center';ink.textBaseline='middle'
+    ink.fillText(word,w/2,h/2,w-64)
+    const maskData=ink.getImageData(0,0,w,h).data,dots=[]
+    for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
+     if(maskData[(y*w+x)*4+3]>90)dots.push([x,y])
+    }
+    const count=Math.min(1750,dots.length)
+    points=Array.from({length:count},(_,i)=>{
+     const [x,y]=dots[Math.floor(i*dots.length/count)]
+     const [sx,sy]=sparks[i%sparks.length]
+     const phase=Math.random()*Math.PI*2
+     return {x:x/w-.5,y:(y-h/2)/w,sx,sy,phase,
+      delay:110+Math.random()*540+x*.53,duration:1740+470*Math.random(),
+      lift:.27+Math.random()*.39,sweep:Math.sin(phase)*.48,size: .7+.65*Math.random()}
+    })
+   }
+   const smooth=x=>x*x*x*(x*(x*6-15)+10)
    function draw(now){
     if(version!==epoch)return
-    const ms=still?3800:Math.max(0,now-start)
-    ctx.clearRect(0,0,w,h)
-    ctx.shadowBlur=8;ctx.shadowColor='#ffca59'
-    for(const {x,y,a,dx,dy} of points){
-     const f=Math.max(0,Math.min(1,(ms-a*96)/2050))
-     const u=.5-.5*Math.cos(f*Math.PI),swirl=Math.sin(f*Math.PI)
-     const px=(w/2+dx)*(1-u)+x*u+swirl*Math.cos(a+u*4)*110
-     const py=(h/2+dy)*(1-u)+y*u-swirl*(120+70*Math.sin(a+u*3))
-     ctx.fillStyle='rgba(255,227,146,'+(.69+.29*Math.cos(a+ms*.004))+')'
-     ctx.beginPath();ctx.arc(px,py,2.35+Math.sin(a)*.61,0,7);ctx.fill()
+    const elapsed=still?5000:now-start
+    const {cx,cy,left,top,jw,jh,width}=box
+    const reach=Math.min(width,innerHeight*.69)
+    ctx.clearRect(0,0,innerWidth,innerHeight)
+    ctx.globalCompositeOperation='lighter'
+    for(const p of points){
+     const f=Math.min(1,(elapsed-p.delay)/p.duration)
+     if(f<=0)continue
+     const u=smooth(f),wave=Math.sin(Math.PI*u)
+     const x0=left+p.sx*jw,y0=top+p.sy*jh
+     const x=x0+(cx+p.x*width-x0)*u+wave*reach*(p.sweep+.12*Math.sin(p.phase+f*6))
+     const y=y0+(cy+p.y*width-y0)*u-wave*Math.min(cy*.84,reach*p.lift)+wave*reach*.07*Math.cos(p.phase+f*7)
+     const size=Math.max(6.2,width*.019)*p.size*(1+.82*wave)
+     ctx.globalAlpha=Math.min(1,10*f)*(.54+.26*Math.sin(p.phase+elapsed*.004))*(.33+.67*u)
+     ctx.drawImage(sprite,x-size/2,y-size/2,size,size)
     }
-    if(ms<3800)requestAnimationFrame(draw)
+    if(elapsed<4100)requestAnimationFrame(draw)
    }
-   requestAnimationFrame(draw)
-   after(2600,()=>{sub.textContent=t('You were on my mind today.','今天，突然很想你。')})
+   function refresh(){fit();if(start!==undefined&&performance.now()-start>4100)draw(start+4200)}
+   window.addEventListener('resize',refresh)
+   window.addEventListener('scroll',refresh,{passive:true})
+   clearFire=()=>{
+    window.removeEventListener('resize',refresh)
+    window.removeEventListener('scroll',refresh)
+    canvas.remove()
+   }
+   async function begin(){
+    if(document.fonts)await Promise.race([document.fonts.load(font,word).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
+    if(version!==epoch)return
+    sampleWord();fit();start=performance.now()
+    requestAnimationFrame(draw)
+   }
+   begin()
   }
  }
  function letter(){
@@ -404,10 +456,41 @@ function unwrap(card,t,reveal) {
   })
  }
  function ticket(){
+  scene.classList.add('winter-scene')
   heading(t('A gift from ','来自 ')+host,t('Just for you','只为你准备'))
   const box=el(scene,'div','giftcard')
-  const ribbon=el(box,'div','ribbon')
-  ribbon.setAttribute('aria-hidden','true')
+  const ornament=el(box,'div','ornament')
+  ornament.setAttribute('aria-hidden','true')
+  ornament.innerHTML=`<svg viewBox="0 0 400 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <linearGradient id="silk" x2=".26" y2="1"><stop stop-color="#a13855"/><stop offset=".23" stop-color="#f78aa5"/><stop offset=".45" stop-color="#ffc1cc"/><stop offset=".7" stop-color="#de5f82"/><stop offset="1" stop-color="#9c244b"/></linearGradient>
+   <linearGradient id="metal" x2="1" y2=".5"><stop stop-color="#bc7240"/><stop offset=".38" stop-color="#fff2c3"/><stop offset=".65" stop-color="#d19858"/><stop offset="1" stop-color="#9e512c"/></linearGradient>
+   <linearGradient id="rose" x2=".5" y2="1"><stop stop-color="#fff6ee"/><stop offset=".27" stop-color="#fdb2c0"/><stop offset=".82" stop-color="#e97491"/><stop offset="1" stop-color="#a63657"/></linearGradient>
+   <g id="flake" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path id="arm" d="M0 0V-25M-6 -20L0 -14L6 -20M-5 -10L0 -6L5 -10"/>
+    <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+   </g>
+   <g id="satin">
+    <path fill="url(#silk)" stroke="#ffdcbe" d="M201 69C167 65 169 120 112 118L130 131L129 146C182 127 168 89 201 77Z"/>
+    <path fill="#9d254a" d="M199 68C157 54 108 35 110 67Q120 102 199 77Z"/>
+    <path fill="url(#silk)" stroke="#ffdab8" d="M198 72C142 14 118 21 110 61C106 74 116 81 130 84C107 54 178 76 198 77Z"/>
+    <path fill="url(#silk)" stroke="#ffe4c9" d="M194 73C171 69 141 56 149 44C162 25 197 68 198 72Z"/>
+    <path d="M125 56C132 46 155 50 181 68M141 128C167 116 163 91 185 81" stroke="#fff1db" stroke-width="1.2" opacity=".72"/>
+   </g>
+  </defs>
+  <g color="#b77845" opacity=".8">
+   <path d="M51 0V67M347 0V87M311 0V26M85 0V28" stroke="url(#metal)"/>
+   <use href="#flake" transform="translate(51 90)"/><use href="#flake" transform="translate(347 106) scale(.85)"/>
+   <use href="#flake" transform="translate(311 40) scale(.6)"/><use href="#flake" transform="translate(85 41) scale(.55)"/>
+   <path fill="url(#metal)" id="starlet" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10" transform="translate(87 123)"/>
+   <use href="#starlet" x="226" y="-39"/><use href="#starlet" x="-41" y="16"/><use href="#starlet" x="179" y="-103"/>
+  </g>
+  <use href="#satin"/><use href="#satin" transform="translate(400) scale(-1 1)"/>
+  <rect x="187" y="58" width="26" height="29" rx="8" fill="url(#silk)" stroke="#ffdfc6"/>
+  <path d="M200 87v16" stroke="url(#metal)" stroke-width="3"/>
+  <path d="M200 145C187 135 166 123 174 107C178 98 193 97 200 108C207 97 222 98 226 107C234 123 213 135 200 145Z" fill="url(#rose)" stroke="url(#metal)" stroke-width="3.5"/>
+  <path d="M179 114Q181 104 189 105" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  </svg>`
   const body=el(box,'div','gift-copy')
   el(body,'div','gift-mark','✦   G I F T   C A R D   ✦')
   el(body,'h2','',t('For ','致 ')+guest)
@@ -417,11 +500,11 @@ function unwrap(card,t,reveal) {
  function question(){
   const ask=el(scene,'div','ask')
   el(ask,'p','kicker',t('A wish from ','来自 ')+host)
-  const text=card.question||'新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'
+  const text=finalWish
   const title=el(ask,'h2','',text)
-  if(text==='新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'){
+  if(text===defaultWish){
    title.className='new-year'
-   title.textContent='新的一年，愿我们\n一起成长，一起生活，\n把平凡的日子\n过成喜欢的样子。'
+   title.textContent='新的一年，愿我们\n继续陪在彼此身边，\n一起成长，一起生活，\n把梦想一点点变成日常。'
   }
   const yes=button(ask,'choice primary',t('Yes','好呀'),celebrate)
   function celebrate(){
@@ -433,7 +516,8 @@ function unwrap(card,t,reveal) {
    const response=el(ask,'div','yes-response')
    response.setAttribute('role','status')
    el(response,'h2','','You said yes!')
-   el(response,'p','',t('I’m so happy you said yes. I love you, ','听到你说「好呀」，我真的好开心。\n爱你，')+guest+' ♥')
+   const love=el(response,'p','love-note','Love you ')
+   el(love,'span','','♥')
    const finish=button(ask,'choice primary',t('See our keepsake ›','查看我们的纪念册 ›'),advance)
    finish.focus({preventScroll:true})
    next.setAttribute('aria-label',t('Finish','完成'))

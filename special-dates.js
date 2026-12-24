@@ -67,7 +67,7 @@ function giftText(g){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html?v=12',location.href)
+ const url=new URL('celebrate.html?v=13',location.href)
  url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
@@ -105,9 +105,10 @@ function makeCard(row,date,old=null,style='box'){
  f.photo.value=old?.photo||''
  f.album.value=(old?.album||[]).join('\n')
  f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'],['多一些相聚的时光','一起去没去过的地方','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'])).join('\n')
- f.secret.value=old?.secret||'有一份特别的礼物，悄悄为你准备好了。愿你拆开它的那一刻，笑得比我想象中还要开心。'
+ const wording=giftWording(old)
+ f.secret.value=wording.secret
  f.captions.value=(old?.captions||[]).join('\n')
- f.question.value=old?.question||'新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'
+ f.question.value=wording.question
  f.wrap.onchange=()=>{
   studio.querySelector('#extras').hidden=f.album.disabled=f.stars.disabled=f.photo.disabled=f.secret.disabled=f.wrap.value!=='box'
   f.secret.required=f.wrap.value==='box'
@@ -336,7 +337,7 @@ tab.onclick=()=>{
  <label><input type="checkbox"> ${tr('Repeat yearly from this date · edits apply to all years','从此日期每年重复，修改适用于所有年份')}</label>
  <div><button type="submit"></button> <button type="button" data-cancel>${tr('Cancel','取消')}</button></div></form><p role="status"></p><section></section>`
  const demo=document.createElement('a')
- demo.href='gift-demo.html?v=12';demo.target='_blank';demo.rel='noopener'
+ demo.href='gift-demo.html?v=13';demo.target='_blank';demo.rel='noopener'
  demo.textContent=tr('Try the interactive gift box ↗','体验互动礼盒 ↗')
  demo.style.cssText='display:block;padding:16px;background:#49162b;color:#ffedc1;border-radius:14px;margin:14px 0;text-align:center'
  el('form').before(demo)

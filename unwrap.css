@@ -65,7 +65,7 @@ body.story{
 #jar.released{opacity:0;transform:translateY(60px)}
 #jar i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fffbd3;box-shadow:0 0 4px 2px #f9ca66,0 0 18px 6px #ffe58a80;animation:sway 2.4s alternate infinite}
 @keyframes sway{to{opacity:.44;transform:translate(6px,-13px)}}
-#fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .story #wax{background:linear-gradient(140deg,#fffbef,#e9deca);width:min(78vw,290px);aspect-ratio:1.53;display:block;position:relative;transform:rotate(-2deg);margin:30px auto;box-shadow:0 24px 50px #0009;outline:1px solid #58432930;outline-offset:-6px;border-radius:4px;perspective:550px}
 #wax:before{content:"";position:absolute;inset:0;background:linear-gradient(#f3ead9,#cfbea4);clip-path:polygon(0 0,100% 0,50% 65%);transition:.7s;transform-origin:top}
 #wax b,.gold{background:radial-gradient(circle at 36% 28%,#ffedba,#b08642);box-shadow:0 7px 24px #34231566;color:#311e14;border-radius:50%;display:inline-grid;place-items:center}
@@ -148,15 +148,28 @@ body.story{
 .story .ask h2{font-size:clamp(23px,4svh,34px);line-height:1.55;font-style:normal;text-wrap:balance}
 .story .ask{padding-top:3svh}
 .story .wish{line-height:1.65;text-wrap:balance}
-#scene .giftcard{width:min(100%,430px);margin:auto;position:relative;isolation:isolate;border:1px solid #f1ce88;border-radius:22px;color:#fff1d0;overflow:hidden;background:radial-gradient(ellipse at 80% 0%,#ac424d,transparent 65%),linear-gradient(128deg,#44162e,#731932 53%,#390f23);box-shadow:0 24px 68px #0009,inset 0 0 22px #ffbd5b33;outline:1px solid #ffc97069;outline-offset:-10px}
-.giftcard:before{content:'✦';font:280px Georgia;position:absolute;right:-66px;bottom:-134px;color:#fff3bf0d;z-index:-1}
-.giftcard:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#fff7c630 50%,transparent 65%);animation:glint 3s both .4s}
+#scene.winter-scene{gap:10px}
+#scene .giftcard{
+ position:relative;isolation:isolate;width:min(100%,418px);margin:auto;
+ padding:0 0 28px;border-radius:24px;color:#773049;overflow:hidden;
+ background:
+ radial-gradient(ellipse at 50% 53%,#fffaf5ee 6%,#ffe7ed99 59%,transparent 87%),
+ repeating-linear-gradient(100deg,#fff2ef44 0 16px,#ffcad444 16px 32px),
+ linear-gradient(135deg,#ffdce2,#ffbacd 75%,#ffd5df);
+ border:1px solid #ffe5ce;outline:1px solid #b66b4677;outline-offset:-10px;
+ box-shadow:0 28px 72px #020613b8,0 0 70px #ef829821,inset 0 0 0 5px #fff9eb55;
+}
+.giftcard:before{content:"✦  ❄  ✦";position:absolute;bottom:14px;left:0;right:0;text-align:center;letter-spacing:5px;color:#b56945;font:15px Georgia}
+.giftcard:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 36%,#fff7ef73 50%,transparent 65%);animation:glint 2.7s both .32s}
 @keyframes glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
-.ribbon{position:absolute;left:9%;height:100%;width:8%;background:linear-gradient(90deg,#a36321,#f8dd91 15%,#c79545 40%,#ffe69e 83%,#9c591f);box-shadow:0 0 15px #28071588}
-.gift-copy{margin:34px 9% 32px 23%;display:grid;gap:18px;text-align:left}
-.gift-mark{color:#ffdd98;font:600 12px var(--serif);letter-spacing:.12em}
-.gift-copy p{font-size:17px;line-height:1.85}
-.gift-sig{font:30px var(--script);text-align:right}
+.ornament svg{display:block;width:100%;height:auto;max-height:25svh;filter:drop-shadow(0 3px 3px #93324f25)}
+.gift-copy{margin:2px 8% 20px;display:grid;gap:13px;text-align:center}
+.gift-mark{color:#985037;font:700 13px var(--serif);letter-spacing:.16em}
+.story .gift-copy h2{font:600 clamp(30px,5.4svh,46px)/1.18 var(--serif);color:#8b284b}
+.gift-copy p{color:#653047;font-size:clamp(16px,2.25svh,20px);line-height:1.85;white-space:pre-wrap;text-wrap:pretty}
+.gift-sig{font:30px var(--script);color:#963557}
+#scene.accepted .yes-response .love-note{font:500 clamp(34px,5.3svh,45px)/1.24 var(--script);color:#f9e1c0;white-space:nowrap}
+.love-note span{display:inline-block;color:#ff96a6;font:24px Georgia;vertical-align:middle;animation:beat 1.9s ease-in-out infinite}
 .finish-gallery{display:grid;width:100%;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));align-items:start}
 .finish-tile button{width:100%;cursor:zoom-in}
 .finish-tile img{border:4px solid #fff3da;width:100%;aspect-ratio:1;object-fit:cover;max-height:238px;box-shadow:0 6px 12px #0003}
@@ -166,7 +179,6 @@ body.story{
 .story .sheet p{line-height:1.55}
 
 .story .ask .new-year{white-space:pre-line;font-size:clamp(22px,7.1vw,33px);line-height:1.66;letter-spacing:.02em}
-.story .gift-copy p{text-wrap:pretty}
 .story .kicker{text-transform:none}
 /* Light from the rim and rising lid */
 .burst{position:fixed;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
@@ -190,10 +202,8 @@ body.story{
 #story .jar-heading h2,#story .star-heading h2{margin-top:14px}
 #story .jar-heading h2 span{display:block}
 #story .jar-holder{display:grid;place-items:center;position:relative;flex:1;width:100%;min-height:245px}
-.jar-holder .hint{position:absolute;top:0;left:0;right:0}
-#story #jar{margin:38px auto 18px;transition:opacity 1s,transform 1.2s}
+#story #jar{margin:20px auto 0;transition:opacity 1s,transform 1.2s}
 #jar:not(.released):hover{box-shadow:0 0 50px #ffd66625,inset 0 0 20px #ffd66630}
-#story #fire{top:50%;left:50%;transform:translate(-50%,-50%);width:min(100%,630px);height:auto;aspect-ratio:860/260}
 #story #wax{width:min(77vw,420px,49svh);margin:48px auto 38px;transition:transform .3s ease}
 #story #wax:hover{transform:rotate(0deg) translateY(-5px)}
 #story #wax b{width:clamp(66px,10svh,99px);height:clamp(66px,10svh,99px);font-size:clamp(24px,4svh,38px)}
