@@ -57,7 +57,8 @@ function next(row,today){
 }
 let editing=null,stamp='',timer
 const el=s=>box.querySelector(s)
-const recordsKey='online-rc-sent-letters'
+const sandbox=location.pathname.endsWith('/gift-studio-demo.html')
+const recordsKey=sandbox?'rc-sandbox-letters':'online-rc-sent-letters'
 function records(){
  try{const a=JSON.parse(localStorage.getItem(recordsKey));return Array.isArray(a)?a:[]}catch{return []}
 }
@@ -67,7 +68,7 @@ function giftText(g){
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
  const url=new URL('celebrate.html',location.href)
- url.hash=encodeURIComponent(JSON.stringify(card))
+ url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
 function button(text,action){
@@ -78,9 +79,14 @@ studio.id='rcStudio';document.body.append(studio)
 function greeting(c){
  return typeof c.greeting==='string'?c.greeting:(c.zh?'亲爱的 '+c.guest+'，':'Dear '+c.guest+',')
 }
-function makeCard(row,date,old=null){
+function makeCard(row,date,old=null,style='box'){
  studio.innerHTML=`<button type="button" class="exit">×</button><small>ONLINE RC &nbsp; / &nbsp; ${date}</small><h2></h2>
  <form><select name="kind" aria-label="${tr('Letter type','信件类型')}"><option value="wish">${tr('Celebration letter','祝福信')}</option><option value="invite">${tr('Invitation','邀请函')}</option></select>
+ <label>${tr('Opening style','打开方式')}<select name="wrap"><option value="box">${tr('3D gift box','立体礼盒')}</option><option value="letter">${tr('Classic envelope','经典信封')}</option></select></label>
+ <div id="extras"><small>${tr('Fireflies → Letter → Photos → Stars → Scratch card','萤火虫 → 信件 → 照片 → 星星 → 刮刮卡')}</small><label>${tr('Photo link (optional, HTTPS)','照片链接（可选，HTTPS）')}<input name="photo" type="url" pattern="https://.+" maxlength="400"></label>
+ <label>${tr('More photos (one HTTPS link per line, up to 3)','更多照片（每行一个 HTTPS 链接，最多三张）')}<textarea name="album" rows="2" maxlength="900"></textarea></label>
+ <label>${tr('Three hidden wishes (one per line)','三颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
+ <label>${tr('Secret under the gold scratch card','刮刮卡下的惊喜')}<input name="secret" maxlength="140"></label></div>
  <label>${tr('To','收信人')}<input name="guest" maxlength="45" required></label>
  <label>${tr('Opening line (optional)','开头称呼（可选）')}<input name="opening" maxlength="120" placeholder="${tr('Leave blank to skip the greeting','留空则不显示称呼')}"></label>
  <label>${tr('From','署名')}<input name="host" maxlength="45" required></label>
@@ -92,6 +98,16 @@ function makeCard(row,date,old=null){
  studio.querySelector('h2').textContent=row.name
  studio.querySelector('.exit').onclick=()=>studio.close()
  const form=studio.querySelector('form'),f=form.elements
+ f.wrap.value=old?old.wrap||'letter':style
+ f.photo.value=old?.photo||''
+ f.album.value=(old?.album||[]).join('\n')
+ f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','A hundred more reasons to laugh'],['多一些相聚的时光','一起去没去过的地方','再一起笑上好久'])).join('\n')
+ f.secret.value=old?.secret||tr('One dinner together. You pick the place!','送你一顿晚餐，地点你来选！')
+ f.wrap.onchange=()=>{
+  studio.querySelector('#extras').hidden=f.album.disabled=f.stars.disabled=f.photo.disabled=f.secret.disabled=f.wrap.value!=='box'
+  f.secret.required=f.wrap.value==='box'
+ }
+ f.wrap.onchange()
  let template=''
  f.kind.onchange=()=>{
   const invite=f.kind.value==='invite'
@@ -121,9 +137,19 @@ function makeCard(row,date,old=null){
  f.opening.oninput=()=>{custom=true}
  form.onsubmit=e=>{
   e.preventDefault()
-  const c={id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
+  const lines=field=>field.value.split('\n').map(x=>x.trim()).filter(Boolean)
+  const stars=lines(f.stars),album=lines(f.album)
+  if(f.wrap.value==='box'&&(stars.length!==3||album.length>3||album.some(x=>!/^https:\/\/.+/i.test(x))||!f.secret.value.trim())){
+   form.querySelector('p').textContent=tr('Enter three wishes, up to three extra HTTPS photo links and a scratch surprise.','请填写三句祝福、最多三个额外的 HTTPS 照片链接和刮刮卡惊喜。')
+   return
+  }
+  const c={wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,album,photo:f.photo.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
   const warn=form.querySelector('p')
   if(!c.host||!c.guest||!c.note||(f.where.required&&!c.where)){warn.textContent=tr('Please complete all fields.','请填写完整。');return}
+  if(e.submitter?.value==='preview'){
+   window.open(letterLink({...c,preview:true}),'_blank','noopener')
+   return
+  }
   const giftChanged=!!c.gift&&(!old||old.gift!==c.gift)
   if(c.gift){
    const current=gifts(readDates().find(x=>x.id===row.id)||{}).find(g=>g.id===c.id)
@@ -136,8 +162,11 @@ function makeCard(row,date,old=null){
    if(old){warn.textContent=tr('Could not save edits. Check browser storage.','无法保存更改，请检查浏览器存储空间。');return}
    saved=false
   }
-  draw();share(c,saved,giftChanged?c.gift:null)
+  draw();share(c,saved,giftChanged?c.gift:old?null:'')
  }
+ const peek=document.createElement('button')
+ peek.type='submit';peek.value='preview';peek.textContent=tr('Preview before saving','保存前预览')
+ form.append(peek)
  if(!studio.open)studio.showModal()
  studio.scrollTop=0
 }
@@ -155,7 +184,7 @@ function schedule(actions,c,link){
  for(const name of zones)zone.add(new Option(name,name))
  const gmail=button(tr('Open Gmail draft','打开 Gmail 草稿'),()=>{
   const url=new URL('https://mail.google.com/mail/')
-  url.search=new URLSearchParams({view:'cm',fs:'1',su:c.name+' · Online RC',body:tr('A letter for you','给你的一封信')+'\n\n'+link})
+  url.search=new URLSearchParams({view:'cm',fs:'1',su:c.name+' · Online RC',body:(c.wrap==='box'?tr('A surprise is waiting for you','有一份惊喜等你拆开'):tr('A letter for you','给你的一封信'))+'\n\n'+link})
   window.open(url.href,'_blank','noopener,noreferrer')
  })
  area.append(gmail)
@@ -189,10 +218,10 @@ function share(c,saved=true,stage=''){
    prompt.textContent=(stage==='preparing'?tr('Gift in progress','礼物准备中'):tr('Gift on its way','礼物已寄出'))+tr(' · Send the letter now?',' · 现在发送信件吗？')
    msg.before(prompt)
   }
-  const preview=document.createElement('a');preview.href=link;preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Recipient preview','收信人预览')
+  const preview=document.createElement('a');preview.href=letterLink({...c,preview:true});preview.target='_blank';preview.rel='noopener';preview.textContent=tr('Recipient preview','收信人预览')
   const mail=document.createElement('a')
   mail.textContent=tr('Email draft','邮件草稿')
-  mail.href='mailto:?subject='+encodeURIComponent(c.name+' · Online RC')+'&body='+encodeURIComponent(tr('A letter for you','给你的一封信')+'\n\n'+link)
+  mail.href='mailto:?subject='+encodeURIComponent(c.name+' · Online RC')+'&body='+encodeURIComponent((c.wrap==='box'?tr('A surprise is waiting for you','有一份惊喜等你拆开'):tr('A letter for you','给你的一封信'))+'\n\n'+link)
   const copy=button(tr('Copy link','复制链接'),async()=>{
     try{await navigator.clipboard.writeText(link);copy.textContent=tr('Copied!','已复制')}
     catch{const field=document.createElement('textarea');field.value=link;actions.append(field);field.select()}
@@ -205,6 +234,11 @@ function share(c,saved=true,stage=''){
   }
   actions.replaceChildren(button(tr('Edit letter','编辑信件'),()=>makeCard({id:c.event,name:c.name},c.date,c)),preview,copy,mail)
   studio.scrollTop=0
+  if(sandbox){
+   mail.remove();copy.remove()
+   msg.textContent='Local preview only. Sending and live replies are disabled.'
+   return
+  }
   schedule(actions,c,link)
   actions.append(button(tr('Later','稍后再说'),()=>studio.close()))
   if(navigator.share)actions.append(button(tr('Share','分享'),()=>navigator.share({title:c.name,url:link}).catch(()=>{})))
@@ -221,7 +255,7 @@ function localReply(c){
 function decorate(item,row,d){
  const saved=records().filter(c=>c?.event===row.id&&c.date===d)
  const panel=document.createElement('aside')
- panel.append(button(tr('Write a letter','写信'),()=>makeCard(row,d)))
+ panel.append(button(tr('Create gift box','制作惊喜礼盒'),()=>makeCard(row,d)),button(tr('Write a letter','写信'),()=>makeCard(row,d,null,'letter')))
  for(const c of saved){
   panel.append(button(tr('View letter · ','查看信件 · 致 ')+c.guest,()=>share(c)))
   if(c.gift){
@@ -296,6 +330,11 @@ tab.onclick=()=>{
  <label>${tr('Date','日期')}<input type="date" min="1000-01-01" max="9999-12-31" required></label>
  <label><input type="checkbox"> ${tr('Repeat yearly from this date · edits apply to all years','从此日期每年重复，修改适用于所有年份')}</label>
  <div><button type="submit"></button> <button type="button" data-cancel>${tr('Cancel','取消')}</button></div></form><p role="status"></p><section></section>`
+ const demo=document.createElement('a')
+ demo.href='gift-demo.html';demo.target='_blank';demo.rel='noopener'
+ demo.textContent=tr('Try the interactive gift box ↗','体验互动礼盒 ↗')
+ demo.style.cssText='display:block;padding:16px;background:#49162b;color:#ffedc1;border-radius:14px;margin:14px 0;text-align:center'
+ el('form').before(demo)
  el('[data-close]').onclick=()=>box.close();el('[data-cancel]').onclick=reset
  el('form').onsubmit=e=>{
   e.preventDefault()
@@ -306,5 +345,6 @@ tab.onclick=()=>{
  reset();draw();box.showModal()
  timer=setInterval(()=>{if(stamp!==iso(new Date())+JSON.stringify(readDates()))draw()},1000)
 }
+if(new URLSearchParams(location.search).has('gifts'))window.addEventListener('load',()=>tab.click())
 box.onclose=()=>clearInterval(timer)
 })()
