@@ -30,3 +30,8 @@ function christmasCard(names=''){
 有机会的话，也希望我们能了解彼此，继续成长，成为理想的自己。
 提前祝你新年快乐${recipient?"，"+recipient:""}！`}
 }
+
+function storyStars(stars){
+ if(!Array.isArray(stars)||stars[0]!=='喜欢你故事没讲完就先笑了。')return stars
+ return ['喜欢你滔滔不绝的讲你身边的故事。',...stars.slice(1)]
+}

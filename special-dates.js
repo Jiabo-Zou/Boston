@@ -67,7 +67,7 @@ function records(){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html?v=18',location.href)
+ const url=new URL('celebrate.html?v=19',location.href)
  url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
@@ -133,7 +133,7 @@ function makeCard(row,date,old=null,style='box'){
 
  f.wrap.value=old?old.wrap||'letter':style
  if(!old&&style==='box'){f.guest.value='Sweetheart';f.host.value='Z'}
- f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'],['多一些相聚的时光','一起去没去过的地方','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'])).join('\n')
+ f.stars.value=(storyStars(old?.stars)||tr(['A little more time together','A new place to explore','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'],['喜欢你滔滔不绝的讲你身边的故事。','一起去没去过的地方','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'])).join('\n')
  const wording=giftWording(old)
  f.secret.value=wording.secret
  f.question.value=wording.question
