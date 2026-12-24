@@ -453,15 +453,16 @@ function unwrap(card,t,reveal) {
    burst(heart,true)
   }
   const field=el(ask,'div','chase')
-  let moves=0,blockedUntil=0
+  let moves=0,blockedUntil=0,jumpFrame=0
   const replies=['Really?', 'Are you sure?', 'Think again?', 'Catch me!', 'Almost!', 'One last try?']
   const no=button(field,'choice',t('No','不要'),hop)
   no.setAttribute('aria-live','polite')
   // Pick targets in viewport space, leaving the wish and controls readable.
   const visited=[]
-  function scatter(){
+  function scatter(src=no.getBoundingClientRect()){
+   cancelAnimationFrame(jumpFrame)
+   jumpFrame=0
    if(!no.isConnected)return
-   const src=no.getBoundingClientRect()
    const w=no.offsetWidth,h=no.offsetHeight
    const vw=document.documentElement.clientWidth,vh=window.innerHeight
    const pad=20, dx=vw-w-2*pad,dy=vh-h-2*pad
@@ -490,22 +491,32 @@ function unwrap(card,t,reveal) {
    }
    const {left,top,u,v}=best
    visited.push([u,v])
-   no.getAnimations().forEach(a=>a.cancel())
-   const tilt=(Math.random()-.5)*14
-   Object.assign(no.style,{position:'fixed',zIndex:6,left:left+'px',top:top+'px',transform:'rotate('+tilt+'deg)'})
-   if(!still){
-    const x=startX-left-w/2,y=startY-top-h/2
-    no.animate([
-     {transform:'translate('+x+'px,'+y+'px) scale(.98)'},
-     {transform:'translate('+x*.43+'px,'+(y*.43-Math.min(36,top*.35))+'px) scale(.82)'},
-     {transform:'rotate('+tilt+'deg)'}
-    ],{duration:320,easing:'cubic-bezier(.24,.65,.25,1)'})
+   // Animate the one button in its original parent. Never paint a fixed
+   // destination underneath a separate transform animation.
+   const origin=field.getBoundingClientRect()
+   const fromX=startX-w/2,fromY=startY-h/2
+   const began=performance.now(),angle=(Math.random()-.5)*12
+   no.style.position='absolute'
+   no.style.zIndex='6'
+   function drawJump(now){
+    jumpFrame=0
+    if(!no.isConnected)return
+    const t=still?1:Math.min(1,Math.max(0,(now-began)/320))
+    const ease=1-(1-t)**3
+    const arc=4*ease*(1-ease)
+    const x=fromX+(left-fromX)*ease
+    const y=fromY+(top-fromY)*ease-arc*Math.min(36,fromY*.35,top*.35)
+    no.style.left=(x-origin.left)+'px'
+    no.style.top=(y-origin.top)+'px'
+    no.style.transform='rotate('+(angle*ease)+'deg) scale('+(1-.16*arc)+')'
+    if(t<1)jumpFrame=requestAnimationFrame(drawJump)
    }
+   drawJump(began)
   }
   onStoryResize=()=>{if(moves&&no.isConnected)scatter()}
-  function hop(event){
-   if(!no.isConnected)return
-   if(event?.type==='click'&&event.detail&&performance.now()<blockedUntil)return
+  function hop(){
+   if(!no.isConnected||jumpFrame||performance.now()<blockedUntil)return
+   blockedUntil=performance.now()+380
    if(++moves>replies.length){
     no.onpointermove=no.onpointerenter=no.onclick=null
     no.remove()
@@ -513,13 +524,13 @@ function unwrap(card,t,reveal) {
     el(field,'span','caption enter','♡')
     yes.focus({preventScroll:true})
    }else{
+    const src=no.getBoundingClientRect()
     no.textContent=replies[moves-1]
-    scatter()
-    blockedUntil=performance.now()+380
+    scatter(src)
    }
    yes.style.transform='scale('+Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)+')'
   }
-  no.onpointermove=no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still&&performance.now()>blockedUntil)hop(e)}
+  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still)hop()}
  }
  function end(){
   el(scene,'div','moon','☽')
