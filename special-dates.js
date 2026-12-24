@@ -67,7 +67,7 @@ function giftText(g){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html?v=10',location.href)
+ const url=new URL('celebrate.html?v=11',location.href)
  url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
  return url.href
 }
@@ -91,9 +91,9 @@ function makeCard(row,date,old=null,style='box'){
  <div id="extras"><details><summary style="cursor:pointer">${tr('Personalize your gift','自定义礼盒')}</summary><label>${tr('Photo link (optional, HTTPS)','照片链接（可选，HTTPS）')}<input name="photo" type="url" pattern="https://.+" maxlength="400"></label>
  <label>${tr('More photos (one HTTPS link per line, up to 11)','更多照片（每行一个 HTTPS 链接，最多十一张）')}<textarea name="album" rows="2" maxlength="3500"></textarea></label>
  <label>${tr('Three or four star messages (one per line)','三至四颗星星的祝福（每行一句）')}<textarea name="stars" rows="3" maxlength="300"></textarea></label>
- <label>${tr('Secret under the gold scratch card','刮刮卡下的惊喜')}<input name="secret" maxlength="140"></label><label>${tr('Photo captions, one per line','照片说明，每行一句')}<textarea name="captions" maxlength="360"></textarea></label>
- <label>${tr('Final question','最后的问题')}<input name="question" maxlength="140"></label>
- <small>${tr('Blank scenes use example text and a sunset photo. Preview before sharing. The last question is playful and records no answer.','空白场景使用示例文字和晚霞照片，分享前请预览。最后的问题仅供娱乐，不记录回答。')}</small></details></div>
+ <label>${tr('Gift card message','礼物卡寄语')}<input name="secret" maxlength="140"></label><label>${tr('Photo captions, one per line','照片说明，每行一句')}<textarea name="captions" maxlength="360"></textarea></label>
+ <label>${tr('New Year wish','新年心愿')}<input name="question" maxlength="140"></label>
+ <small>${tr('Blank scenes use example text and a sunset photo. Preview before sharing. The last wish is playful and records no answer.','空白场景使用示例文字和晚霞照片，分享前请预览。最后的心愿仅供娱乐，不记录回答。')}</small></details></div>
  <label>${tr('Gift','礼物')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','礼物在路上')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
  <button type="submit">${tr('Create letter','生成信件')}</button><p role="status"></p></form>`
@@ -104,10 +104,10 @@ function makeCard(row,date,old=null,style='box'){
  if(!old&&style==='box'){f.guest.value='Baby';f.host.value='zjb'}
  f.photo.value=old?.photo||''
  f.album.value=(old?.album||[]).join('\n')
- f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','A hundred more reasons to laugh','One more sunset with you'],['多一些相聚的时光','一起去没去过的地方','再一起笑上好久','一起看下一场晚霞'])).join('\n')
- f.secret.value=old?.secret||tr('I hope you find time for slow mornings, warm hands and a little magic. A mystery gift is waiting for you.','愿你有悠闲的清晨、温暖的双手和一点点魔法。一份神秘礼物正等着你。')
+ f.stars.value=(old?.stars||tr(['A little more time together','A new place to explore','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'],['多一些相聚的时光','一起去没去过的地方','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。'])).join('\n')
+ f.secret.value=old?.secret||'有一份特别的礼物，悄悄为你准备好了。愿你拆开它的那一刻，笑得比我想象中还要开心。'
  f.captions.value=(old?.captions||[]).join('\n')
- f.question.value=old?.question||tr('Shall we make a little more time for us next year?','明年，我们多留一点时间给彼此，好吗？')
+ f.question.value=old?.question||'新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'
  f.wrap.onchange=()=>{
   studio.querySelector('#extras').hidden=f.album.disabled=f.stars.disabled=f.photo.disabled=f.secret.disabled=f.wrap.value!=='box'
   f.secret.required=f.wrap.value==='box'
@@ -145,7 +145,7 @@ function makeCard(row,date,old=null,style='box'){
   const lines=field=>field.value.split('\n').map(x=>x.trim()).filter(Boolean)
   const stars=lines(f.stars),album=lines(f.album)
   if(f.wrap.value==='box'&&((stars.length<3||stars.length>4)||album.length>11||album.some(x=>!/^https:\/\/.+/i.test(x))||!f.secret.value.trim())){
-   form.querySelector('p').textContent=tr('Enter three or four wishes, up to eleven extra HTTPS photo links and a scratch surprise.','请填写三至四句祝福、最多十一个额外的 HTTPS 照片链接和刮刮卡惊喜。')
+   form.querySelector('p').textContent=tr('Enter three or four wishes, up to eleven extra HTTPS photo links and a gift card message.','请填写三至四句祝福、最多十一个额外的 HTTPS 照片链接和礼物卡寄语。')
    return
   }
   const c={wrap:f.wrap.value,...(f.wrap.value==="box"?{stars,album,captions:f.captions.value.split('\n').slice(0,12),question:f.question.value.trim(),photo:f.photo.value.trim(),secret:f.secret.value.trim()}:{}),id:old?.id||crypto.randomUUID(),event:row.id,name:row.name,date,zh:document.documentElement.lang.startsWith('zh'),kind:f.kind.value,host:f.host.value.trim(),guest:f.guest.value.trim(),...(custom||f.opening.value?{greeting:f.opening.value.trim()}:{}),note:f.note.value.trim(),where:f.where.required?f.where.value.trim():'',gift:f.gift.value}
@@ -336,7 +336,7 @@ tab.onclick=()=>{
  <label><input type="checkbox"> ${tr('Repeat yearly from this date · edits apply to all years','从此日期每年重复，修改适用于所有年份')}</label>
  <div><button type="submit"></button> <button type="button" data-cancel>${tr('Cancel','取消')}</button></div></form><p role="status"></p><section></section>`
  const demo=document.createElement('a')
- demo.href='gift-demo.html?v=10';demo.target='_blank';demo.rel='noopener'
+ demo.href='gift-demo.html?v=11';demo.target='_blank';demo.rel='noopener'
  demo.textContent=tr('Try the interactive gift box ↗','体验互动礼盒 ↗')
  demo.style.cssText='display:block;padding:16px;background:#49162b;color:#ffedc1;border-radius:14px;margin:14px 0;text-align:center'
  el('form').before(demo)

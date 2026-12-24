@@ -101,9 +101,6 @@ body.story{
 .story dialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
 .story dialog button{float:right;font-size:24px}
 .story dialog img{width:100%;max-height:80svh;object-fit:contain}
-.ticket{position:relative;border-radius:25px;overflow:hidden;background:#fff5df;color:#432d1b;padding:30px 18px;min-height:220px;width:100%;display:grid;place-content:center;gap:14px;box-shadow:0 12px 40px #e7b23c14;outline:3px double #b99047;outline-offset:-10px}
-.ticket canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
-.story .badge{border-radius:30px;color:#785934;background:#fff9ec;font:600 12px var(--serif);letter-spacing:.09em;padding:6px 15px}
 .story .primary{background:linear-gradient(110deg,#f6e9d0,#d7bf93);color:#191625;box-shadow:0 8px 34px #d8b77826}
 .story .under{text-decoration:underline;text-underline-offset:4px;opacity:.7;padding:12px}
 .ask{padding-top:7svh;display:grid;justify-items:center;gap:28px;width:100%}
@@ -122,7 +119,6 @@ body.story{
 @keyframes drifting{0%,100%{opacity:.04;transform:translateY(30px)}45%{opacity:.64;transform:translateY(-18px)}80%{opacity:.07;transform:translateY(-64px)}}
 .heart i{position:absolute;display:block;width:3px;height:3px;border-radius:50%;background:#fff0bb;box-shadow:0 0 8px 2px #fcc14caa}
 #story .sheet .kicker{color:#694921}
-#scene .ticket h2{font-size:clamp(21px,3.3vh,29px)}
 @media(max-height:650px){#scene{gap:9px;padding-top:14px}.story .later{padding:9px}.story .ask{gap:14px}.intro .hint{font-size:17px}}
 
 .story #present{touch-action:manipulation}
@@ -130,7 +126,6 @@ body.story{
 .story #open{margin:65px auto 30px;max-width:95%;height:auto;aspect-ratio:1.64}
 .story #open span{font:16px var(--serif)}
 .story .sheet{max-height:none}
-.story .pause{padding:10px 18px;color:#e1d5bc;font-size:16px}
 .story .bar button:disabled,.story .photo-tools button:disabled{opacity:.22;cursor:default}
 .story .bar{margin-top:auto}
 #scene .album-view{width:100%;display:grid;justify-items:center;gap:9px}
@@ -152,11 +147,33 @@ body.story{
 .chase .choice{min-width:100px;transition:transform .22s ease-out}
 .ask .primary{position:relative;z-index:2;transition:transform .35s}
 .downloads{display:grid;gap:14px;width:min(320px,96%);margin:30px auto 5px}
-#scene .ticket h2{font-size:24px}
-.story .ticket{padding:32px 24px}
 @media(max-height:700px){.album-view .film img{height:32svh}}
 
 .story .tile-picture{display:block;width:100%;font:inherit}
-.story .bar .pause{letter-spacing:.02em}
-#scene .ticket{overflow-wrap:anywhere}
-.story .ticket h2{max-width:100%}
+
+.story .tap-cue{font:15px var(--serif);color:#f4dfb7;letter-spacing:.04em;cursor:pointer}
+.story .chase{height:clamp(185px,32svh,340px);width:100%;position:relative}
+.story .chase button{transition:transform .24s cubic-bezier(.18,.85,.26,1.2)}
+.story .ask h2{font-size:clamp(23px,4svh,34px);line-height:1.55;font-style:normal;text-wrap:balance}
+.story .ask{padding-top:3svh}
+.story .wish{line-height:1.65;text-wrap:balance}
+#scene .giftcard{width:min(100%,430px);margin:auto;position:relative;isolation:isolate;border:1px solid #f1ce88;border-radius:22px;color:#fff1d0;overflow:hidden;background:radial-gradient(ellipse at 80% 0%,#ac424d,transparent 65%),linear-gradient(128deg,#44162e,#731932 53%,#390f23);box-shadow:0 24px 68px #0009,inset 0 0 22px #ffbd5b33;outline:1px solid #ffc97069;outline-offset:-10px}
+.giftcard:before{content:'✦';font:280px Georgia;position:absolute;right:-66px;bottom:-134px;color:#fff3bf0d;z-index:-1}
+.giftcard:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#fff7c630 50%,transparent 65%);animation:glint 3s both .4s}
+@keyframes glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+.ribbon{position:absolute;left:9%;height:100%;width:8%;background:linear-gradient(90deg,#a36321,#f8dd91 15%,#c79545 40%,#ffe69e 83%,#9c591f);box-shadow:0 0 15px #28071588}
+.gift-copy{margin:34px 9% 32px 23%;display:grid;gap:18px;text-align:left}
+.gift-mark{color:#ffdd98;font:600 12px var(--serif);letter-spacing:.12em}
+.gift-copy p{font-size:17px;line-height:1.85}
+.gift-sig{font:30px var(--script);text-align:right}
+.finish-gallery{display:grid;width:100%;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));align-items:start}
+.finish-tile button{width:100%;cursor:zoom-in}
+.finish-tile img{border:4px solid #fff3da;width:100%;aspect-ratio:1;object-fit:cover;max-height:238px;box-shadow:0 6px 12px #0003}
+.finish-tile .credit{font-size:9px}
+#scene .paper-copy{margin:0 0 30px;align-self:stretch;font-size:18px;line-height:1.75}
+#scene .finish-gallery+.downloads{margin:5px auto}
+.story .sheet p{line-height:1.55}
+
+.story .ask .new-year{white-space:pre-line;font-size:clamp(22px,7.1vw,33px);line-height:1.66;letter-spacing:.02em}
+.story .gift-copy p{text-wrap:pretty}
+.story .kicker{text-transform:none}

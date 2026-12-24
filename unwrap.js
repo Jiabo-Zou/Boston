@@ -17,14 +17,13 @@ function unwrap(card,t,reveal) {
   return e
  }
  const sample=(xs,fallback)=>fallback.map((str,i)=>typeof xs?.[i]==='string'&&xs[i].trim()?xs[i]:str)
- const wishes=sample(card.stars,t(['I love the way you laugh before you finish a story.','You always notice the little things.','I save the best part of my day to tell you.','Even a quiet walk feels like a date with you.'],['喜欢你故事没讲完就先笑了。','你总能注意到小细节。','每天最有意思的事，我都想留着讲给你听。','一起散步也像一场约会。']))
- const holiday=/christmas|圣诞/i.test(card.name)?t('Merry Christmas','圣诞快乐'):t('Happy Holidays','节日快乐')
- const surprise=card.secret||t('May your days be warm and your nights full of little wonders. A mystery gift is waiting for you.','愿你的每一天都温暖，每个夜晚都有小惊喜。一份神秘礼物正等着你。')
+ const wishes=sample(card.stars,t(['I love the way you laugh before you finish a story.','You always notice the little things.','May we always laugh this easily together, for years and years.','With you, every moment can be a date.'],['喜欢你故事没讲完就先笑了。','你总能注意到小细节。','愿我们在一起时，总能轻松地笑，也能这样笑上很久很久。','和你在一起，生活里的每一刻都可以是一场约会。']))
+ const surprise=card.secret||'有一份特别的礼物，悄悄为你准备好了。愿你拆开它的那一刻，笑得比我想象中还要开心。'
  const photos=[card.photo,...(Array.isArray(card.album)?card.album:[])].filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,12)
  if(card.preview&&card.id==='sample')photos.unshift('qxz-sunset.jpg')
  if(!photos.length)photos.push('qxz-sunset.jpg')
  const ids=[jar,letter,film,stars,ticket,question,end]
- let index=-1,epoch=0,lit=new Set(),frame=0,uncovered=false,started=false
+ let index=-1,epoch=0,lit=new Set(),frame=0,started=false
  const after=(ms,fn)=>{
   const version=epoch
   setTimeout(()=>{if(version===epoch)fn()},still?0:ms)
@@ -54,37 +53,27 @@ function unwrap(card,t,reveal) {
  const scene=el(root,'div');scene.id='scene';scene.tabIndex=-1
  const bar=el(root,'div','bar')
  const back=button(bar,'pill back','‹',()=>go(index-1),t('Back','上一步'))
- let paused=false,pending=null,lastTick=performance.now()
- const pause=button(bar,'pause','',()=>{
-  paused=!paused
-  refresh()
- })
- const next=button(bar,'pill back','›',()=>go(index+1),t('Next scene','下一幕'))
- function refresh(){
-  pause.textContent=paused?t('▶  Resume','▶  继续'):t('Ⅱ  Pause','Ⅱ  暂停')
-  pause.setAttribute('aria-pressed',String(paused))
- }
+ let changing=false
+ const cue=el(bar,'span','tap-cue',t('Tap the background to continue','轻触空白处，翻到下一页'))
+ const next=button(bar,'pill back','›',advance,t('Next scene','下一幕'))
  function advance(){
+  if(changing||index<0||index>=ids.length-1)return
+  changing=true
   if(!still)scene.animate([{opacity:1},{opacity:0,transform:'translateY(-8px)'}],{duration:330,easing:'ease-in'})
   after(320,()=>go(index+1))
  }
- function queue(ms,fn=advance){
-  pending={left:ms,fn}
-  lastTick=performance.now()
- }
- function tick(){
-  const now=performance.now()
-  if(pending&&!paused&&!document.hidden&&!$('dialog[open]')){
-   pending.left-=Math.min(now-lastTick,300)
-   if(pending.left<=0){
-    const fn=pending.fn
-    pending=null;fn()
-   }
-  }
-  lastTick=now
- }
- setInterval(tick,80)
- function reading(text){return Math.max(5200,Math.min(60000,2400+text.length*(card.zh?260:68)))}
+ let startPoint=null
+ document.addEventListener('pointerdown',event=>{
+  startPoint={x:event.clientX,y:event.clientY}
+ })
+ document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||index<0||index>=5||$('dialog[open]'))return
+  if(event.target.closest('button,a,dialog,img,input,textarea,select,section,.sheet,.giftcard,.chase,.tile,.film,.wish,.paper-copy'))return
+  if(window.getSelection()?.toString())return
+  if(startPoint&&event.detail&&Math.hypot(startPoint.x-event.clientX,startPoint.y-event.clientY)>10)return
+  if(index===2&&frame<photos.length){$('.photo-tools button:last-child').click();return}
+  advance()
+ })
  const heading=(small,title,accent)=>{
   el(scene,'p','kicker',small)
   if(title){
@@ -97,12 +86,11 @@ function unwrap(card,t,reveal) {
  function go(n){
   if(restoreSeal){restoreSeal();restoreSeal=null}
   if(n<0||n>=ids.length)return
-  pending=null
+  changing=false
   index=n;epoch++
   progress.hidden=by.hidden=false;bar.hidden=n===ids.length-1
   back.style.visibility=n?'visible':'hidden'
-  refresh()
-  pause.hidden=n===5
+  cue.hidden=n===5
   next.setAttribute('aria-label',n===5?t('Skip question','跳过问题'):t('Next scene','下一幕'))
   ticks.forEach((tick,i)=>tick.classList.toggle('passed',i<=n))
   if(scene.querySelector('section'))$('article').append(scene.querySelector('section'))
@@ -167,37 +155,52 @@ function unwrap(card,t,reveal) {
   for(let i=0;i<33;i++){
    el(glass,'i').style.cssText='left:'+(10+80*Math.random())+'%;top:'+(13+74*Math.random())+'%;animation-delay:-'+3*Math.random()+'s'
   }
-  queue(1650,light)
+  after(1650,light)
   function light(){
    const version=epoch
    if(glass.disabled)return
-   pending=null;glass.disabled=true;glass.className='released';sub.textContent=''
+   glass.disabled=true;glass.className='released';sub.textContent=''
    const canvas=el(scene,'canvas');canvas.id='fire'
    const ctx=canvas.getContext('2d'),w=canvas.width=740,h=canvas.height=240
    canvas.style.cssText='top:44%;height:auto;aspect-ratio:740/240'
-   ctx.font='600 168px Caveat, cursive';ctx.textAlign='center';ctx.textBaseline='middle'
-   ctx.fillText(guest,w/2,110,w-48)
-   const mask=ctx.getImageData(0,0,w,h).data,points=[]
-   for(let y=0;y<h;y+=6)for(let x=0;x<w;x+=6){
-    if(mask[(y*w+x)*4+3]>96)points.push([x,y,Math.random()*2-1,Math.random()*6])
-   }
    const start=performance.now()
+   ctx.textAlign='center';ctx.textBaseline='middle'
+   const patterns=[]
+   for(const [text,font] of [[guest,'600 168px Caveat, cursive'],[card.fireText||'平安顺遂','bold 146px "Kaiti SC",KaiTi,"Microsoft YaHei",serif']]){
+    ctx.clearRect(0,0,w,h)
+    ctx.font=font;ctx.fillText(text,w/2,110,w-48)
+    const mask=ctx.getImageData(0,0,w,h).data,dots=[]
+    for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
+     if(mask[(y*w+x)*4+3]>96)dots.push([x,y])
+    }
+    if(!dots.length)dots.push([370,120])
+    patterns.push(dots)
+   }
+   const count=Math.min(1550,Math.max(...patterns.map(d=>d.length)))
+   const points=Array.from({length:count},(_,i)=>{
+    const [a,b]=patterns.map(d=>d[Math.floor(i*d.length/count)])
+    return [a,b,Math.random()*2-1,Math.random()*6]
+   })
+   const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(x,1)))
    function draw(now){
     if(version!==epoch)return
-    const t=still?1:Math.min(1,(now-start)/2460)
+    const ms=still?7500:Math.max(0,now-start)
     ctx.clearRect(0,0,w,h)
-    ctx.shadowBlur=8;ctx.shadowColor='#ffbd36'
-    for(const [x,y,k,a] of points){
-     const r=Math.max(0,1-t*1.32+a*.047)
-     const px=x+(370-x)*r+Math.sin(a+t*5)*180*Math.sin(r*Math.PI)
-     const py=y+(330-y)*r+Math.sin(a+t)*180*Math.sin(r*Math.PI)
-     ctx.fillStyle='rgba(255,225,144,'+(.72+.26*Math.sin(a+now*.004))+')'
-     ctx.beginPath();ctx.arc(px,py,2.3+k,0,7);ctx.fill()
+    ctx.shadowBlur=6;ctx.shadowColor='#ffbd36'
+    for(const [[x,y],[x2,y2],k,a] of points){
+     const r=1-ease((ms-a*100)/1850)
+     const m=ease((ms-4250-a*80)/1650)
+     const swirl=Math.sin(m*Math.PI)
+     const px=x+(370-x)*r+Math.sin(a+ms*.002)*180*Math.sin(r*Math.PI)+(x2-x)*m+100*k*swirl
+     const py=y+(330-y)*r+Math.sin(a+ms*.001)*165*Math.sin(r*Math.PI)+(y2-y)*m+98*Math.sin(a)*swirl
+     ctx.fillStyle='rgba(255,229,162,'+(.8+.19*Math.sin(a+now*.004))+')'
+     ctx.beginPath();ctx.arc(px,py,2.15+k*.63,0,7);ctx.fill()
     }
-    if(t<1)requestAnimationFrame(draw)
+    if(ms<6900)requestAnimationFrame(draw)
    }
    requestAnimationFrame(draw)
-   after(3070,()=>{sub.textContent=t('You were on my mind today.','今天，突然很想你。');queue(2200)})
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',guest+' · '+(card.fireText||'平安顺遂'))
+   after(4050,()=>{sub.textContent='新的一年，愿你'})
   }
  }
  function letter(){
@@ -209,7 +212,7 @@ function unwrap(card,t,reveal) {
   seal.hidden=false
   const unfold=()=>{
    if(seal.disabled)return
-   pending=null;seal.disabled=true;seal.classList.add('lift')
+   seal.disabled=true;seal.classList.add('lift')
    after(780,()=>{
     seal.hidden=true;seal.disabled=false;seal.classList.remove('lift');seal.onclick=open
     $('main').prepend(seal)
@@ -221,16 +224,13 @@ function unwrap(card,t,reveal) {
      el(paper,'p','',line).style.animationDelay=(delay++*.32)+'s'
     }
     el(paper,'p','signature','— '+host).style.animationDelay=delay*.32+'s'
-    const wait=reading(paper.textContent)
-    paper.onscroll=()=>queue(wait)
-    queue(wait+delay*320)
    })
   }
   seal.onclick=unfold
   restoreSeal=()=>{
    $('main').prepend(seal);seal.hidden=true;seal.onclick=open;seal.disabled=false;seal.classList.remove('lift')
   }
-  queue(1600,unfold)
+  after(1600,unfold)
  }
  function film(){
   heading(t('Our memories','我们的回忆'),t('Moments','我们的'),t('of us','时光'))
@@ -261,7 +261,7 @@ function unwrap(card,t,reveal) {
      el(zoomPhoto,'span','',caption(n))
      credit(tile,n)
     })
-    queue(5600+photos.length*560);return
+    return
    }
    count.textContent=(i+1)+' / '+photos.length
    const strip=el(view,'div','film enter')
@@ -279,7 +279,7 @@ function unwrap(card,t,reveal) {
     const dx=e.changedTouches[0].clientX-x
     if(Math.abs(dx)>45){e.preventDefault();display(frame+(dx<0?1:-1))}
    }
-   queue(reading(caption(i)),()=>display(i+1))
+
   }
   display(0)
  }
@@ -298,13 +298,9 @@ function unwrap(card,t,reveal) {
   const sky=el(scene,'div','constellation')
   const msg=el(scene,'p','wish',t('Touch a star to discover its message.','轻触星星，看看藏在里面的话。'));msg.setAttribute('aria-live','polite')
   lit.clear()
-  const revealNext=()=>sky.children[wishes.findIndex((_,i)=>!lit.has(i))]?.click()
-  queue(2600,revealNext)
   wishes.forEach((wish,i)=>{
    const star=button(sky,lit.has(i)?'lit':'','✦',()=>{
     lit.add(i);star.className='lit';msg.textContent=wish
-    if(lit.size===4)queue(Math.max(4400,reading(wish)))
-    else queue(Math.max(3500,reading(wish)-1500),revealNext)
     if(lit.size===4&&!$('.heart')){
      const heart=el(scene,'div','heart')
      heart.setAttribute('aria-hidden','true')
@@ -323,78 +319,70 @@ function unwrap(card,t,reveal) {
   })
  }
  function ticket(){
-  heading(t('From ','来自 ')+host,holiday)
-  const sub=hint(t('A little magic is waiting underneath.','藏在金色下面的小惊喜。'))
-  const box=el(scene,'div','ticket')
-  el(box,'h2','',holiday+', '+guest)
-  el(box,'div','',surprise)
-  el(box,'div','','— '+host)
-  if(uncovered){sub.textContent='✦';queue(reading(surprise));return}
-  box.setAttribute('aria-hidden','true')
-  const canvas=el(box,'canvas')
-  const instant=button(scene,'under',t('Reveal instantly','直接揭晓'),show)
-  const w=canvas.width=760,h=canvas.height=450,g=canvas.getContext('2d')
-  const grad=g.createLinearGradient(0,0,w,h)
-  ;['#c29531','#ffe385','#e6b449','#fff8cc','#f1ce68','#d99f33','#ffe988','#b07a19'].forEach((v,i)=>grad.addColorStop(i/7,v))
-  g.fillStyle=grad;g.fillRect(0,0,w,h)
-  for(let i=0;i<60;i++){g.fillStyle='#fff9';g.fillText('✦',Math.random()*w,Math.random()*h)}
-  g.lineWidth=3;g.strokeStyle='#7e501c99';g.beginPath();g.roundRect(18,18,w-36,h-36,35);g.stroke()
-  g.lineWidth=2;g.strokeStyle='#fff5ba';g.beginPath();g.roundRect(25,25,w-50,h-50,29);g.stroke()
-  g.fillStyle='#45240f';g.textAlign='center'
-  g.font='bold 42px Georgia';g.fillText(holiday,380,220)
-  g.font='25px Georgia';g.fillText(t('Scratch here','在这里刮开'),380,277)
-  g.globalCompositeOperation='destination-out';g.lineWidth=90;g.lineCap='round'
-  let last
-  function rub(e){
-   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*w/r.width,y=(e.clientY-r.top)*h/r.height
-   g.beginPath();g.moveTo(last?.x??x,last?.y??y);g.lineTo(x+.01,y);g.stroke();last={x,y}
-  }
-  function show(){
-   if(uncovered)return
-   queue(reading(surprise))
-   canvas.remove();instant.remove();box.removeAttribute('aria-hidden')
-   sub.textContent='✦';uncovered=true;box.tabIndex=-1;box.focus({preventScroll:true})
-  }
-  function peel(){
-   if(uncovered)return
-   if(!still)canvas.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(80%) rotate(12deg)'}],{duration:950,fill:'forwards'})
-   after(930,show)
-  }
-  queue(7200,peel)
-  canvas.onpointerdown=e=>{queue(5800,peel);canvas.setPointerCapture(e.pointerId);last=null;rub(e)}
-  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){queue(5800,peel);rub(e)}}
-  canvas.onlostpointercapture=()=>{
-   const pixels=g.getImageData(0,0,w,h).data
-   let cleared=0
-   for(let i=3;i<pixels.length;i+=100)if(pixels[i]<90)cleared++
-   if(cleared>w*h/25*.35)show()
-  }
+  heading(t('A gift from ','来自 ')+host,t('Just for you','只为你准备'))
+  const box=el(scene,'div','giftcard')
+  const ribbon=el(box,'div','ribbon')
+  ribbon.setAttribute('aria-hidden','true')
+  const body=el(box,'div','gift-copy')
+  el(body,'div','gift-mark','✦   G I F T   C A R D   ✦')
+  el(body,'h2','',t('For ','致 ')+guest)
+  el(body,'p','',surprise)
+  el(body,'div','gift-sig','— '+host)
  }
  function question(){
   const ask=el(scene,'div','ask')
-  el(ask,'p','kicker',host+t(' is asking',' 想问你'))
-  el(ask,'h2','',card.question||t('Shall we make a little more time for us next year?','明年，我们多留一点时间给彼此，好吗？'))
+  el(ask,'p','kicker',t('A wish from ','来自 ')+host)
+  const text=card.question||'新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'
+  const title=el(ask,'h2','',text)
+  if(text==='新的一年，愿我们一起成长，一起生活，把平凡的日子过成喜欢的样子。'){
+   title.className='new-year'
+   title.textContent='新的一年，愿我们\n一起成长，一起生活，\n把平凡的日子\n过成喜欢的样子。'
+  }
   const yes=button(ask,'choice primary',t('Yes','好呀'),()=>go(index+1))
   const field=el(ask,'div','chase')
-  let moves=0
+  let moves=0,x=0,y=0,blockedUntil=0
   const no=button(field,'choice',t('No','不要'),hop)
-  function hop(){
-   if(++moves>=5){
+  function hop(event){
+   if(event?.type==='click'&&event.detail&&performance.now()<blockedUntil)return
+   if(++moves>=7){
     no.remove()
     el(field,'span','caption enter','♡')
     yes.focus({preventScroll:true})
    }else{
-    const dx=Math.max(0,(field.clientWidth-no.offsetWidth)/2)
-    no.style.transform='translate('+(moves%2?dx:-dx)+'px,'+[0,-28,30,22,-24][moves]+'px)'
+    const dx=Math.max(0,(field.clientWidth-no.offsetWidth)/2-5)
+    const dy=Math.max(0,(field.clientHeight-no.offsetHeight)/2-5)
+    let a,b
+    for(let i=0;i<35;i++){
+     a=(Math.random()*2-1)*dx;b=(Math.random()*2-1)*dy
+     if(Math.hypot(a-x,b-y)>Math.min(108,Math.max(dx,dy)*.78)&&Math.abs(b-y)>dy*.3)break
+    }
+    x=a;y=b
+    no.style.transform='translate('+x+'px,'+y+'px) rotate('+((Math.random()-.5)*18)+'deg)'
+    blockedUntil=performance.now()+240
    }
-   yes.style.transform='scale('+Math.min(1+moves*.09,(ask.clientWidth-4)/yes.offsetWidth)+')'
+   yes.style.transform='scale('+Math.min(1+moves*.065,(ask.clientWidth-4)/yes.offsetWidth)+')'
   }
-  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still)hop()}
+  no.onpointerenter=e=>{if(e.pointerType==='mouse'&&!still&&performance.now()>blockedUntil)hop(e)}
  }
  function end(){
   el(scene,'div','moon','☽')
   heading(t('From ','来自 ')+host,t('For ','致 ')+guest)
-  hint(t('Keep the letter, photos and four wishes together.','把这封信、照片和四个心愿一起珍藏。'))
+  hint(t('The end · A little piece of us to keep','故事到这里，回忆留给你。'))
+  const album=el(scene,'div','finish-gallery')
+  photos.forEach((src,i)=>{
+   const figure=el(album,'div','finish-tile')
+   const btn=button(figure,'','',()=>{
+    const d=modal('',null)
+    const image=el(d,'img');image.referrerPolicy='no-referrer';image.alt=caption(i);image.src=src
+    el(d,'p','caption',caption(i));credit(d,i)
+   })
+   const img=el(btn,'img')
+   img.referrerPolicy='no-referrer';img.alt=caption(i);img.src=src
+   credit(figure,i)
+  })
+  const paper=el(scene,'div','sheet paper-copy')
+  for(const line of [$('#to').textContent,card.note,card.where].filter(Boolean))el(paper,'p','',line)
+  el(paper,'p','signature','— '+host)
   const actions=el(scene,'div','downloads')
   const download=button(actions,'choice primary',t('↓  Download keepsake','↓  下载纪念册'),async()=>{
    download.disabled=true
@@ -441,7 +429,8 @@ function unwrap(card,t,reveal) {
    finally{download.disabled=false}
   })
   button(actions,'choice',t('↓  Letter only (.txt)','↓  仅下载信件 (.txt)'),()=>saveFile([card.name,card.date,card.where,$('#to').textContent,card.note,'— '+host].filter(Boolean).join('\n\n'),'text/plain','Letter.txt'))
-  const status=hint('');status.setAttribute('role','status')
+  scene.querySelector('.paper-copy').before(actions)
+  const status=hint('');actions.after(status);status.setAttribute('role','status')
   if(card.gift){
    if(!started){started=true;reveal()}
    scene.append($('section'))
