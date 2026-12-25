@@ -76,5 +76,5 @@ const QSync=(()=>{
  document.addEventListener('visibilitychange',sync);
  window.addEventListener('pagehide',()=>{if(changed)sync()});
  document.addEventListener("close",()=>{if(!changed)sync()},true);setInterval(sync,5000);setTimeout(sync,0);
- return {setItem:write,getItem:key=>JSON.stringify(state[key])};
+ return {refreshIfClean:()=>{if(!changed&&!conflict)return sync()},setItem:write,getItem:key=>JSON.stringify(state[key])};
 })();

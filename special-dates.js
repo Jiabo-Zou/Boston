@@ -91,7 +91,7 @@ function makeCard(row,date,old=null,style='box'){
  <small>${tr('Preview before sharing. The wish records no answer.','分享前请预览。最后的心愿不记录回答。')}</small></details></div>
  <label>${tr('Gift status','礼物状态')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','已寄出')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small data-receipt hidden></small>
- <small>${tr('Anyone with the link can read this letter and confirm receipt. Creating a short link saves an encrypted copy with the date. Deleting the date breaks its short links. Gift status is public.','拥有链接的人均可阅读和确认收礼。生成短链接时，加密副本随日期保存，删除日期后短链接会失效。礼物状态公开。')}</small>
+ <small>${tr('Anyone with the link can read this letter and confirm receipt. Creating a short link saves an encrypted copy with the date. Without a matching date the copy is saved separately. Gift status is public.','拥有链接的人均可阅读和确认收礼。生成短链接时，加密副本随日期保存，没有对应日期时副本单独保存。礼物状态公开。')}</small>
  <button type="submit">${tr('Save','保存')}</button><p role="status"></p></form>`
  studio.querySelector('h2').textContent=row.name
  studio.querySelector('.exit').onclick=()=>studio.close()
@@ -236,10 +236,15 @@ async function showLink(card,saved,syncFailed,sharing=false){
   const status=msg.textContent
   msg.textContent=tr('Preparing encrypted link…','正在生成加密短链接…')
   try{
-   link=await LetterLinks.share(card,write)
+   link=await LetterLinks.share(card)
+   const verified=await LetterLinks.open(new URL(link).hash)
+   if(verified.id!==card.id||verified.note!==card.note)throw Error('Letter mismatch')
+   QSync.refreshIfClean?.()
    msg.textContent=status
-  }catch{
-   msg.textContent=tr('Could not verify the short link. Check your connection and retry.','暂时无法验证短链接，请检查网络后重试。')
+  }catch(error){
+   msg.textContent=error.message==='Calendar busy'?tr('Calendar changed. Please retry.','日历刚有更新，请重试。'):
+    error.message==='Upload failed'?tr('Storage rejected this letter. Try recovery.','服务器未保存这封信，请尝试找回信件。'):
+    tr('Could not verify this link. The original is unchanged.','暂时无法验证短链接，原信件未更改。')
    const recovery=document.createElement('a')
    recovery.href='recover.html'
    recovery.textContent=tr('Recover letter','找回信件')
@@ -308,6 +313,23 @@ function draw(){
      if(past<today&&past!==d&&new Date(past).toISOString().startsWith(past))entries.push({row,d:past})
     }
    }
+ }
+ if(!sandbox){
+  const local=records().filter(c=>c?.id&&c.note&&!entries.some(e=>e.row.id===c.event&&e.d===c.date))
+  if(local.length){
+   const h=document.createElement('h3')
+   h.textContent=tr('Saved on this device · no matching date','本机信件 · 暂无对应日期')
+   list.append(h)
+   for(const card of local){
+    const item=document.createElement('article'),label=document.createElement('div')
+    label.textContent=[card.date,card.name,card.guest].join(' · ')
+    item.append(label,button(card.wrap==='box'?tr('Box short link','礼盒短链接'):tr('Letter short link','信件短链接'),()=>{
+     studio.showModal()
+     showLink(card,true,false,true)
+    }))
+    list.append(item)
+   }
+  }
  }
  let group=''
  const sorted=entries.sort((a,b)=>(a.d<today)-(b.d<today)||(a.d<today?b.d.localeCompare(a.d):a.d.localeCompare(b.d)))

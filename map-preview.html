@@ -183,7 +183,7 @@ header .demo{display:none}
 <small>With permission, Online RC checks your city on each visit. For other cities, rounded coordinates go to Photon. Your location isn’t saved in the shared collection. Added listings include the city.</small>
 <button class="filter" id="pickBoston">Boston</button><button class="filter" id="pickGZ">Guangzhou · 广州</button>
 <form id="cityForm"><input id="cityQuery" type="search" placeholder="Search another city" aria-label="City name" required><button class="filter">Find city</button></form><div id="cityMessage" role="status"></div><div id="cityHits"></div>
-<small>Selecting a city manually turns off automatic detection. City search by Photon and OpenStreetMap.</small></dialog><script src="travel.js?v=18"></script><script src="shared.js?v=1"></script><script src="app.js?v=rc33"></script><style>nav{align-items:center}#puppy{padding:2px 5px}#puppy img{display:block}#puppy.active{background:#ffdfce}.card{position:relative}.card .save{z-index:1} @media(max-width:520px){header{padding:0 8px}.nav{padding:8px 5px}#puppy img{width:42px;height:42px}}@media(max-width:360px){header{flex-direction:column;height:auto}}</style>
+<small>Selecting a city manually turns off automatic detection. City search by Photon and OpenStreetMap.</small></dialog><script src="travel.js?v=18"></script><script src="shared.js?v=2"></script><script src="app.js?v=rc33"></script><style>nav{align-items:center}#puppy{padding:2px 5px}#puppy img{display:block}#puppy.active{background:#ffdfce}.card{position:relative}.card .save{z-index:1} @media(max-width:520px){header{padding:0 8px}.nav{padding:8px 5px}#puppy img{width:42px;height:42px}}@media(max-width:360px){header{flex-direction:column;height:auto}}</style>
 <script>
 (()=>{
 const favorites=new Set([read('around-saved',[])].flat().filter(Number.isSafeInteger));
@@ -465,4 +465,4 @@ map.setProjection({type:'globe'});ready=true;update()})
 @media(max-width:940px){body>header{padding:0 10px}header nav{gap:1px}header .nav{padding:8px}header .language{padding:6px 9px;font-size:13px}header .logo img{width:66px}}
 @media(max-width:760px){.atlas:not(.city):not(.arriving) #introLang{top:82px;left:auto;right:4%;transform:none}header .nav{white-space:nowrap}}
 html[lang=zh-CN] #arrival b{letter-spacing:0}
-</style><button class="language" id="introLang" type="button">简体中文</button><script src="language.js?v=rc33"></script><script src="letter-links.js?v=2"></script><script src="gift-wording.js?v=19"></script><script src="special-dates.js?v=26"></script></body></html>
+</style><button class="language" id="introLang" type="button">简体中文</button><script src="language.js?v=rc33"></script><script src="letter-links.js?v=3"></script><script src="gift-wording.js?v=19"></script><script src="special-dates.js?v=27"></script></body></html>

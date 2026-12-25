@@ -17,7 +17,7 @@ const LetterLinks=(()=>{
   const catalog=(await snapshot()).state['qxz-local-catalog']
   return catalog.specialDates?.find(row=>row.letters?.[id])?.letters[id]??catalog.sharedLetters?.[id]
  }
- async function recover(event,id,value){
+ async function upload(event,id,value){
   for(let i=0;i<3;i++){
    const {rev,state}=await snapshot()
    const catalog=state['qxz-local-catalog']
@@ -31,7 +31,7 @@ const LetterLinks=(()=>{
   }
   throw Error('Calendar busy')
  }
- async function share(card,write){
+ async function share(card){
   const cache='rc-letter-link-'+card.id
   const digest=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(card))))
   try{
@@ -44,10 +44,8 @@ const LetterLinks=(()=>{
   const iv=crypto.getRandomValues(new Uint8Array(12))
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes(card))
   const value=encode(iv)+'.'+encode(new Uint8Array(cipher))
-  if(!write)await recover(card.event,id,value)
-  else if(!write(rows=>rows.map(row=>row.id===card.event?
-   {...row,letters:{...row.letters,[id]:value}}:row)))throw Error('Save failed')
-  for(const delay of [450,900,1800,3200]){
+  await upload(card.event,id,value)
+  for(const delay of [0,600,1400]){
    await new Promise(resolve=>setTimeout(resolve,delay))
    if(await lookup(id)===value){
     const token=encode(raw)
