@@ -32,15 +32,15 @@ function unwrap(card,t,reveal) {
  document.body.classList.add('story')
  $('#open').hidden=true
  const bg=el(document.body,'canvas','sky-bg')
- if(!still)for(let i=0;i<8;i++){
+ if(!still)for(let i=0;i<Math.min(32,Math.ceil(innerWidth*innerHeight/39000));i++){
   const orb=el(document.body,'div','glimmer')
   orb.style.cssText='left:'+100*Math.random()+'%;top:'+100*Math.random()+'%;animation-delay:-'+Math.random()*9+'s'
  }
  function sky(){
   const g=bg.getContext('2d'),w=bg.width=innerWidth*2,h=bg.height=innerHeight*2
   for(let i=0;i<Math.min(w*h/5500,950);i++){
-   g.fillStyle='rgba(255,249,223,'+Math.random()*.7+')'
-   g.beginPath();g.arc(Math.random()*w,Math.random()*h,Math.random()*1.65,0,7);g.fill()
+   g.fillStyle='rgba(255,249,223,'+(.16+Math.random()*.82)+')'
+   g.beginPath();g.arc(Math.random()*w,Math.random()*h,0.65+Math.random()*1.35,0,7);g.fill()
   }
  }
  sky();window.addEventListener('resize',sky)

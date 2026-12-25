@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 body.story{
  --cream:#f6eddb;--gold:#dcc69c;--ink:#151722;--serif:"Cormorant Garamond",Georgia,serif;--script:Caveat,"Segoe Print",cursive;
- margin:0;padding:0;display:block;color:#faf8f5;background:radial-gradient(ellipse at top,#1b2842,#101829 36%,#080d18 78%);background-attachment:fixed;
+ margin:0;padding:0;display:block;color:#faf8f5;background:radial-gradient(ellipse at top,#100f17,#060609 40%,#000 86%);background-attachment:fixed;
  font:500 18px/1.3 var(--serif);min-height:100dvh;overflow-x:hidden
 }
 .story main{position:relative;width:min(100%,540px);margin:auto;overflow-wrap:anywhere}
@@ -103,8 +103,10 @@ body.story{
 @media(max-width:380px){.bar{gap:4px}.story .pill{padding:0 14px}.bar span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.story *,.story *:before{transition:none!important;animation:none!important}}
 
-.glimmer{position:fixed;width:42px;height:42px;pointer-events:none;background:radial-gradient(circle,#ffeab92e,transparent 66%);animation:drifting 10s infinite alternate}
-@keyframes drifting{0%,100%{opacity:.04;transform:translateY(30px)}45%{opacity:.64;transform:translateY(-18px)}80%{opacity:.07;transform:translateY(-64px)}}
+.story .glimmer{position:fixed;width:22px;height:22px;pointer-events:none;background:radial-gradient(circle,#fff 3%,#ffedbe80 8%,#ffe3b021 25%,transparent 70%);animation:starlight 5s ease-in-out infinite}
+.story .glimmer::after{content:"";position:absolute;inset:4px;background:#fff7db;clip-path:polygon(50% 0,56% 43%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%)}
+.story .glimmer:nth-child(3n){animation-duration:7s;scale:.65}
+@keyframes starlight{0%,100%{opacity:.2;transform:scale(.45)}45%{opacity:1;transform:scale(1)}75%{opacity:.38;transform:scale(.6)}}
 .heart i{position:absolute;display:block;width:3px;height:3px;border-radius:50%;background:#fff0bb;box-shadow:0 0 8px 2px #fcc14caa}
 #story .sheet .kicker{color:#694921}
 @media(max-height:650px){#scene{gap:9px;padding-top:14px}.story .later{padding:9px}.story .ask{gap:14px}.intro .hint{font-size:17px}}
