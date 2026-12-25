@@ -240,7 +240,10 @@ async function showLink(card,saved,syncFailed,sharing=false){
    msg.textContent=status
   }catch{
    msg.textContent=tr('Could not verify the short link. Check your connection and retry.','暂时无法验证短链接，请检查网络后重试。')
-   actions.append(button(tr('Retry','重试'),()=>showLink(card,saved,syncFailed,true)))
+   const recovery=document.createElement('a')
+   recovery.href='recover.html'
+   recovery.textContent=tr('Recover letter','找回信件')
+   actions.append(button(tr('Retry','重试'),()=>showLink(card,saved,syncFailed,true)),recovery)
    return
   }
   if(!actions.isConnected)return
@@ -352,6 +355,10 @@ tab.onclick=()=>{
   if(row.name&&write(rows=>[...rows.filter(x=>x.id!==row.id),row]))reset()
  }
  reset();draw();box.showModal()
+ const recovery=document.createElement('a')
+ recovery.href='recover.html'
+ recovery.textContent=tr('Recover a letter or shorten an old link','找回信件或转换旧链接')
+ box.querySelector('h2').after(recovery)
  timer=setInterval(()=>{if(stamp!==iso(new Date())+JSON.stringify(readDates()))draw()},1000)
 }
 if(new URLSearchParams(location.search).has('gifts'))window.addEventListener('load',()=>tab.click())

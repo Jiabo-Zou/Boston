@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>找回信件 · Online RC</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#26362f,#08110e);min-height:100svh;margin:0;display:grid;place-items:center;padding:16px;color:#263b31;font:16px/1.65 system-ui}
+main{width:min(100%,480px);min-width:0;padding:clamp(20px,5vw,38px);border-radius:20px;background:#fffbf3}
+small,a{color:#785238}small{letter-spacing:.16em}h1{margin:.3em 0}p,summary{font-size:14px}summary,button{cursor:pointer}
+textarea,select,input{width:100%;border:1px solid #cbd4cd;border-radius:10px;background:white;font:inherit;padding:10px;margin:8px 0}button{background:#324e41;color:white;border:0;padding:12px 20px;border-radius:28px;font:inherit;margin-right:14px}button:disabled{opacity:.55}#status{white-space:pre-wrap;overflow-wrap:anywhere}a{display:inline-block}
+</style>
+<main><small>ONLINE RC　/　特别日子</small><h1>找回信件</h1>
+<label>在这台设备上保存的信件<select id="saved"></select></label>
+<details><summary>从微信粘贴完整旧链接</summary>
+<textarea rows="3" id="old" aria-label="完整旧链接" placeholder="请复制整条消息，包括 # 后面的内容"></textarea></details>
+<p id="status" role="status"></p>
+<div id="prepare"><p>生成时会保存加密副本。持有链接的人都能打开信件。原日期不存在时，副本将独立保存。</p>
+<button id="create" disabled>生成短链接</button></div>
+<div id="result" hidden><input id="url" readonly aria-label="短链接"><button id="copy">复制短链接</button><a id="preview" target="_blank" rel="noopener noreferrer">打开验证 ↗</a></div></main>
+<script src="letter-links.js?v=2"></script>
+<script>
+const $=id=>document.getElementById(id)
+let cards=[],current,version=0
+try{cards=JSON.parse(localStorage.getItem('online-rc-sent-letters')||'[]').filter(c=>c?.note)}catch{}
+const select=$('saved')
+cards.forEach((c,i)=>select.add(new Option([c.date,c.name,c.guest,c.wrap==='box'?'礼盒':'信件'].join(' · '),i)))
+if(!cards.length){
+ select.add(new Option('此浏览器没有已保存的信件',''))
+ document.querySelector('details').open=true
+}
+async function load(){
+ const n=++version
+ current=null
+ $('create').disabled=true
+ $('result').hidden=true
+ $('prepare').hidden=false
+ $('copy').textContent='复制短链接'
+ const raw=$('old').value.trim()
+ try{
+  if(!raw&&!cards.length){$('status').textContent='请换到写信时的浏览器，或粘贴完整旧链接。';return}
+  const pos=raw.indexOf('#')
+  if(raw&&pos<0)throw Error()
+  const c=raw?await LetterLinks.open(raw.slice(pos).replace(/\s/g,'')):cards[select.value]
+  if(n!==version)return
+  if(!['name','date','host','guest','note','id','event'].every(k=>typeof c?.[k]==='string'&&c[k].trim()))throw Error()
+  current=c
+  $('status').textContent=c.name+' · '+c.guest+'\n'+c.note.slice(0,84)+(c.note.length>84?'…':'')
+  $('create').disabled=false
+ }catch{if(n===version)$('status').textContent='链接不完整或无法读取，请从原浏览器选择信件。'}
+}
+select.onchange=()=>{$('old').value='';load()}
+$('old').oninput=load
+$('create').onclick=async()=>{
+ const n=version
+ $('create').disabled=true
+ $('status').textContent='正在生成并验证…'
+ try{
+  const link=await LetterLinks.share(current)
+  const check=await LetterLinks.open(new URL(link).hash)
+  if(n!==version)return
+  if(check.note!==current.note||check.id!==current.id)throw Error()
+  $('url').value=$('preview').href=link
+  $('prepare').hidden=true
+  $('result').hidden=false
+  $('status').textContent='已验证 · '+check.name+' · '+check.guest+'。请将新链接发到微信。'
+ }catch{if(n===version){$('status').textContent='暂时无法验证短链接，请检查网络后重试。';$('create').disabled=false}}
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='已复制'}
+ catch{$('url').select();$('status').textContent='请手动复制选中的链接。'}
+}
+load()
+</script></html>
