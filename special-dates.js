@@ -67,9 +67,7 @@ function records(){
 }
 function gifts(r){return Array.isArray(r.gifts)?r.gifts.filter(g=>g&&typeof g.id==='string'):[]}
 function letterLink(card){
- const url=new URL('celebrate.html?v=24',location.href)
- url.hash=encodeURIComponent(JSON.stringify(sandbox?{...card,preview:true}:card))
- return url.href
+ return LetterLinks.direct(sandbox?{...card,preview:true}:card)
 }
 function button(text,action){
  const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;return b
@@ -93,7 +91,7 @@ function makeCard(row,date,old=null,style='box'){
  <small>${tr('Preview before sharing. The wish records no answer.','分享前请预览。最后的心愿不记录回答。')}</small></details></div>
  <label>${tr('Gift status','礼物状态')}<select name="gift"><option value="">${tr('No gift','不附礼物')}</option><option value="preparing">${tr('In progress','准备中')}</option><option value="sent">${tr('On its way','已寄出')}</option><option value="arrived">${tr('Already arrived','礼物已送达')}</option></select></label>
  <small data-receipt hidden></small>
- <small>${tr('Anyone with the link can read this letter and confirm receipt. A copy stays in this browser. Gift status is public.','拥有链接的人均可阅读和确认收礼。本浏览器保存信件副本，礼物状态公开。')}</small>
+ <small>${tr('Anyone with the link can read this letter and confirm receipt. Creating a short link saves an encrypted copy with the date. Deleting the date breaks its short links. Gift status is public.','拥有链接的人均可阅读和确认收礼。生成短链接时，加密副本随日期保存，删除日期后短链接会失效。礼物状态公开。')}</small>
  <button type="submit">${tr('Save','保存')}</button><p role="status"></p></form>`
  studio.querySelector('h2').textContent=row.name
  studio.querySelector('.exit').onclick=()=>studio.close()
@@ -217,7 +215,7 @@ function makeCard(row,date,old=null,style='box'){
  if(!studio.open)studio.showModal()
  studio.scrollTop=0
 }
-function showLink(card,saved,syncFailed){
+async function showLink(card,saved,syncFailed,sharing=false){
  studio.innerHTML='<button type="button" class="exit" aria-label="Close / 关闭">×</button><small>ONLINE RC</small><h2></h2><p role="status"></p><div class="link-actions"></div>'
  studio.querySelector('.exit').onclick=()=>studio.close()
  studio.querySelector('h2').textContent=card.name+' · '+card.guest
@@ -225,7 +223,28 @@ function showLink(card,saved,syncFailed){
  msg.textContent=!saved?tr('Storage full. Copy the link now to keep this letter.','本机保存失败，请立即复制链接保留信件。'):
    syncFailed?tr('Saved in this browser. Gift tracking could not sync. Reopen the editor and save again to retry.','已保存到本机。礼物状态未同步，请重新编辑并保存以重试。'):
    tr('Saved in this browser. Share this link for the latest text. Older links keep the original text.','已保存到本机。请分享新链接，旧链接仍保留原文。')
- const link=letterLink(card)
+ let link=sandbox?letterLink(card):null
+ if(!sandbox&&!sharing){
+  actions.append(button(tr('Create short link','生成短链接'),()=>showLink(card,saved,syncFailed,true)))
+  const help=document.createElement('small')
+  help.textContent=tr('Saves an encrypted copy with this date. Anyone with the link can read it.','加密副本随日期保存，持有链接的人可以阅读。')
+  actions.append(help)
+  studio.scrollTop=0
+  return
+ }
+ if(!sandbox){
+  const status=msg.textContent
+  msg.textContent=tr('Preparing encrypted link…','正在生成加密短链接…')
+  try{
+   link=await LetterLinks.share(card,write)
+   msg.textContent=status
+  }catch{
+   msg.textContent=tr('Could not verify the short link. Check your connection and retry.','暂时无法验证短链接，请检查网络后重试。')
+   actions.append(button(tr('Retry','重试'),()=>showLink(card,saved,syncFailed,true)))
+   return
+  }
+  if(!actions.isConnected)return
+ }
  const copy=button(tr('Copy link','复制链接'),async()=>{
   try{
    await navigator.clipboard.writeText(link)
@@ -239,7 +258,12 @@ function showLink(card,saved,syncFailed){
    field.focus();field.select()
   }
  })
- actions.append(copy)
+ const preview=document.createElement('a')
+ preview.href=link
+ preview.target='_blank'
+ preview.rel='noopener noreferrer'
+ preview.textContent=tr('Open link','打开链接')
+ actions.append(copy,preview)
  studio.scrollTop=0
 }
 function localReply(c){
@@ -259,6 +283,10 @@ function decorate(item,row,date){
    ? saved?tr('Edit gift box','修改惊喜礼盒'):tr('Create gift box','制作惊喜礼盒')
    : saved?tr('Edit letter','修改信件'):tr('Write a letter','写信')
   panel.append(button(label,()=>makeCard(row,date,copies(row,date,style)[0],style)))
+  if(saved&&!sandbox)panel.append(button(style==='box'?tr('Box short link','礼盒短链接'):tr('Letter short link','信件短链接'),()=>{
+   studio.showModal()
+   showLink(saved,true,false,true)
+  }))
  }
  item.append(panel)
 }
